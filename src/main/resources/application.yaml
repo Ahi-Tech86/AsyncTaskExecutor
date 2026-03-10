@@ -1,0 +1,26 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: AsyncTaskExecutor
+
+  datasource:
+    username: ${DB_USER}
+    password: ${DB_PASS}
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://localhost:5432/app_db
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+
+application:
+  security:
+    jwt:
+      access-token:
+        secret-key: ${JWT_ACCESS_TOKEN_SECRET_KEY}
+        expiration: 3600000
+      refresh-token:
+        secret-key: ${JWT_REFRESH_TOKEN_SECRET_KEY}
+        expiration: 604800000
