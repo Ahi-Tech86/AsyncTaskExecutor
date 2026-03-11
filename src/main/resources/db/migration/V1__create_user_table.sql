@@ -1,0 +1,7 @@
+CREATE TABLE app_user (
+    id SERIAL PRIMARY KEY,
+    email VARCHAR(50) UNIQUE NOT NULL,
+    nickname VARCHAR(40) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    create_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
