@@ -21,9 +21,10 @@ import java.time.LocalDateTime;
 public class AuthServiceImpl implements AuthService {
 
     private final UserValidationService validationService;
-    private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final UserRepository userRepository;
     private final JwtService jwtService;
+    private final UserMapper userMapper;
 
     @Override
     public UserDto register(RegisterRequest requestBody) {
@@ -33,20 +34,13 @@ public class AuthServiceImpl implements AuthService {
         validationService.isEmailUnique(email);
         validationService.isNicknameUnique(nickname);
 
-        UserEntity entity = UserEntity.builder()
-                .email(email)
-                .nickname(nickname)
-                .createAt(LocalDateTime.now())
-                .build();
+        UserEntity entity = userMapper.toEntity(requestBody);
+        entity.setCreateAt(LocalDateTime.now());
         entity.setPassword(passwordEncoder.encode(requestBody.password()));
 
         UserEntity savedUser = userRepository.save(entity);
 
-        return UserDto.builder()
-                .email(savedUser.getEmail())
-                .nickname(savedUser.getNickname())
-                .createAt(savedUser.getCreateAt())
-                .build();
+        return userMapper.toDto(savedUser);
     }
 
     @Override
@@ -58,19 +52,11 @@ public class AuthServiceImpl implements AuthService {
         if (passwordEncoder.matches(requestBody.password(), user.getPassword())) {
             String jwtAccessToken = jwtService.generateAccessToken(user.getId(), user.getEmail());
             String jwtRefreshToken = jwtService.generateRefreshToken(user.getId(), user.getEmail());
-            UserDto userDto = UserDto.builder()
-                    .email(email)
-                    .nickname(user.getNickname())
-                    .createAt(user.getCreateAt())
-                    .build();
+            UserDto userDto = userMapper.toDto(user);
 
             log.info("Successful login to {} account", email);
 
-            return AuthResponse.builder()
-                    .userDto(userDto)
-                    .accessToken(jwtAccessToken)
-                    .refreshToken(jwtRefreshToken)
-                    .build();
+            return userMapper.toAuthResponse(userDto, jwtAccessToken, jwtRefreshToken);
         } else {
             log.warn("Attempt to log with incorrect password to {} account", email);
             throw new AppException("Incorrect password", HttpStatus.UNAUTHORIZED);

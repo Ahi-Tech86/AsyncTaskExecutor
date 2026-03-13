@@ -2,7 +2,7 @@ package com.ahicode.AsyncTaskExecutor.service;
 
 import com.ahicode.AsyncTaskExecutor.config.JwtKeyProvider;
 import com.ahicode.AsyncTaskExecutor.config.JwtProperties;
-import com.ahicode.AsyncTaskExecutor.model.JwtTokenType;
+import com.ahicode.AsyncTaskExecutor.model.enums.JwtTokenType;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
