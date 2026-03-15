@@ -4,6 +4,7 @@ import com.ahicode.AsyncTaskExecutor.config.JwtKeyProvider;
 import com.ahicode.AsyncTaskExecutor.config.JwtProperties;
 import com.ahicode.AsyncTaskExecutor.model.enums.JwtTokenType;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import lombok.extern.slf4j.Slf4j;
@@ -129,7 +130,11 @@ public class JwtServiceImpl implements JwtService {
     private boolean expirationValidate(String token, JwtTokenType tokenType) {
         Date expirationDate = extractAllClaims(token, tokenType).getExpiration();
 
-        return expirationDate.before(new Date());
+        try {
+            return expirationDate.before(new Date());
+        } catch (ExpiredJwtException e) {
+            return false;
+        }
     }
 
     private Authentication authenticatedValidation(String token) {
