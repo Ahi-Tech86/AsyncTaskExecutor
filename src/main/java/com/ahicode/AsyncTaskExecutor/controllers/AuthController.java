@@ -1,17 +1,19 @@
 package com.ahicode.AsyncTaskExecutor.controllers;
 
+import com.ahicode.AsyncTaskExecutor.model.dtos.AuthResponse;
 import com.ahicode.AsyncTaskExecutor.model.dtos.LoginRequest;
 import com.ahicode.AsyncTaskExecutor.model.dtos.RegisterRequest;
 import com.ahicode.AsyncTaskExecutor.model.dtos.UserDto;
 import com.ahicode.AsyncTaskExecutor.service.AuthService;
+import com.ahicode.AsyncTaskExecutor.service.CookieService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @Slf4j
 @Validated
@@ -20,25 +22,33 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/auth")
 public class AuthController {
 
+    private final CookieService cookieService;
     private final AuthService authService;
 
     @PostMapping("/register")
-    public UserDto register(@Valid @RequestBody RegisterRequest requestBody) {
-        return authService.register(requestBody);
+    public ResponseEntity<UserDto> register(@Valid @RequestBody RegisterRequest requestBody) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(requestBody));
     }
 
     @PostMapping("/login")
-    public UserDto login(@Valid @RequestBody LoginRequest requestBody) {
-        return authService.login(requestBody).userDto();
+    public ResponseEntity<UserDto> login(HttpServletResponse response, @Valid @RequestBody LoginRequest requestBody) {
+        AuthResponse authResponse = authService.login(requestBody);
+
+        response.addCookie(cookieService.createRefreshTokenCookie(authResponse.refreshToken()));
+        response.addCookie(cookieService.createAccessTokenCookie(authResponse.accessToken()));
+
+        return ResponseEntity.ok(authResponse.userDto());
     }
 
-    @PostMapping("/refresh")
+    @GetMapping("/refresh")
     public String refreshToken() {
         return "refresh";
     }
 
     @PostMapping("/logout")
-    public String logout() {
-        return "logout";
+    public ResponseEntity<Void> logout(HttpServletResponse response) {
+        response.addCookie(cookieService.createEmptyRefreshTokenCookie());
+        response.addCookie(cookieService.createEmptyAccessTokenCookie());
+        return ResponseEntity.noContent().build();
     }
 }
