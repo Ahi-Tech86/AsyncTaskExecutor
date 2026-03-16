@@ -5,8 +5,6 @@ import com.ahicode.AsyncTaskExecutor.service.CookieService;
 import com.ahicode.AsyncTaskExecutor.service.JwtService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.ServletRequest;
-import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -22,89 +20,108 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class JwtAuthFilter extends OncePerRequestFilter {
 
+    private static final String REFRESH_TOKEN_COOKIE = "refreshToken";
+    private static final String ACCESS_TOKEN_COOKIE = "accessToken";
+    private static final String BEARER_PREFIX = "Bearer ";
+    private static final int BEARER_PREFIX_LENGTH = BEARER_PREFIX.length();
+
     private final AllowedPathsConfig allowedPaths;
     private final CookieService cookieService;
     private final JwtService jwtService;
 
     @Override
-    public void doFilterInternal(
+    protected void doFilterInternal(
             HttpServletRequest request,
             HttpServletResponse response,
             FilterChain filterChain
     ) throws ServletException, IOException {
-        // Getting request path
         String path = request.getRequestURI();
 
-        if (allowedPaths.getAllowedPaths().contains(path)) {
+        if (isPublicPath(path)) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        String accessToken = extractAccessToken(request);
-        String refreshToken = cookieService.extractTokenFromCookie(request, "refreshToken");
-
         try {
-            handleTokens(request, response, accessToken, refreshToken);
+            processAuthentication(request, response);
             filterChain.doFilter(request, response);
-        } catch (AppException exception) {
+        } catch (AppException e) {
             SecurityContextHolder.clearContext();
-            response.sendError(exception.getHttpStatus().value(), exception.getMessage());
+            response.sendError(e.getHttpStatus().value(), e.getMessage());
         }
     }
 
-    private void handleTokens(HttpServletRequest request, HttpServletResponse response, String accessToken, String refreshToken) {
-        if (refreshToken == null || !jwtService.isRefreshTokenValid(refreshToken)) {
-            log.warn("An attempt was made to gain access with an invalid refresh token or missing refresh token");
-            throw new AppException("The refresh token was lost or is not valid", HttpStatus.UNAUTHORIZED);
-        }
+    private boolean isPublicPath(String path) {
+        return allowedPaths.getAllowedPaths().contains(path);
+    }
 
-        if (accessToken == null || jwtService.isAccessTokenExpired(accessToken)) {
-            if (jwtService.isRefreshTokenExpired(refreshToken)) {
-                log.warn("An attempt was made to gain access with an expired refresh token");
-                throw new AppException("The refresh token is expired, please authorize again", HttpStatus.UNAUTHORIZED);
-            }
+    private void processAuthentication(HttpServletRequest request, HttpServletResponse response) {
+        String accessToken = extractAccessToken(request);
+        String refreshToken = cookieService.extractTokenFromCookie(request, REFRESH_TOKEN_COOKIE);
 
-            handleRefreshToken(response, refreshToken);
+        validateRefreshToken(refreshToken);
+
+        if (isAccessTokenMissingOrExpired(accessToken)) {
+            handleExpiredAccessToken(response, refreshToken);
         } else {
-            if (!jwtService.isAccessTokenValid(accessToken)) {
-                log.warn("An attempt was made to gain access with an invalid access token");
-                throw new AppException("The access token is not valid", HttpStatus.UNAUTHORIZED);
-            }
-
-            authenticateUser(accessToken);
+            handleValidAccessToken(accessToken);
         }
     }
 
-    private void handleRefreshToken(HttpServletResponse response, String refreshToken) {
+    private String extractAccessToken(HttpServletRequest request) {
+        String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
+        if (authHeader != null && authHeader.startsWith(BEARER_PREFIX)) {
+            return authHeader.substring(BEARER_PREFIX_LENGTH);
+        }
+        return cookieService.extractTokenFromCookie(request, ACCESS_TOKEN_COOKIE);
+    }
+
+    private void validateRefreshToken(String refreshToken) {
+        if (refreshToken == null || !jwtService.isRefreshTokenValid(refreshToken)) {
+            log.warn("Invalid or missing refresh token");
+            throw new AppException("Refresh token is invalid or missing", HttpStatus.UNAUTHORIZED);
+        }
+    }
+
+    private boolean isAccessTokenMissingOrExpired(String accessToken) {
+        return accessToken == null || jwtService.isAccessTokenExpired(accessToken);
+    }
+
+    private void handleValidAccessToken(String accessToken) {
+        if (!jwtService.isAccessTokenValid(accessToken)) {
+            log.warn("Invalid access token");
+            throw new AppException("Access token is invalid", HttpStatus.UNAUTHORIZED);
+        }
+        authenticateUser(accessToken);
+    }
+
+    private void handleExpiredAccessToken(HttpServletResponse response, String refreshToken) {
+        if (jwtService.isRefreshTokenExpired(refreshToken)) {
+            log.warn("Expired refresh token");
+            throw new AppException("Refresh token expired, please log in again", HttpStatus.UNAUTHORIZED);
+        }
+        String newAccessToken = generateNewAccessToken(refreshToken);
+        response.addCookie(cookieService.createAccessTokenCookie(newAccessToken));
+        authenticateUser(newAccessToken);
+    }
+
+    private String generateNewAccessToken(String refreshToken) {
         Long userId = jwtService.extractUserIdFromRefreshToken(refreshToken);
         String email = jwtService.extractEmailFromRefreshToken(refreshToken);
-
         String newAccessToken = jwtService.generateAccessToken(userId, email);
-        log.info("Generated new access token for a user with email {}", email);
-
-        cookieService.createAccessTokenCookie(newAccessToken);
-        authenticateUser(newAccessToken);
+        log.info("Generated new access token for user {}", email);
+        return newAccessToken;
     }
 
     private void authenticateUser(String accessToken) {
         try {
             SecurityContextHolder.getContext()
                     .setAuthentication(jwtService.authenticateAccessToken(accessToken));
-            log.info("Successful authentication occurred");
-        } catch (RuntimeException e) {
+            log.info("User authenticated successfully");
+        } catch (Exception e) {
             SecurityContextHolder.clearContext();
-            log.warn("An error occurred during user authentication");
+            log.warn("Authentication failed: {}", e.getMessage());
             throw new AppException("Authentication failed", HttpStatus.UNAUTHORIZED);
         }
-    }
-
-    private String extractAccessToken(HttpServletRequest request) {
-        String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
-
-        if (authHeader != null) {
-            return authHeader.substring(7);
-        }
-
-        return cookieService.extractTokenFromCookie(request, "accessToken");
     }
 }
