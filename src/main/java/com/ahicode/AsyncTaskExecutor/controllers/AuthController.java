@@ -3,9 +3,9 @@ package com.ahicode.AsyncTaskExecutor.controllers;
 import com.ahicode.AsyncTaskExecutor.model.dtos.AuthResponse;
 import com.ahicode.AsyncTaskExecutor.model.dtos.LoginRequest;
 import com.ahicode.AsyncTaskExecutor.model.dtos.RegisterRequest;
-import com.ahicode.AsyncTaskExecutor.model.dtos.UserDto;
-import com.ahicode.AsyncTaskExecutor.service.AuthService;
-import com.ahicode.AsyncTaskExecutor.service.CookieService;
+import com.ahicode.AsyncTaskExecutor.model.dtos.UserResponse;
+import com.ahicode.AsyncTaskExecutor.service.auth.AuthService;
+import com.ahicode.AsyncTaskExecutor.service.cookie.CookieService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,18 +26,18 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/register")
-    public ResponseEntity<UserDto> register(@Valid @RequestBody RegisterRequest requestBody) {
+    public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest requestBody) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(requestBody));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<UserDto> login(HttpServletResponse response, @Valid @RequestBody LoginRequest requestBody) {
+    public ResponseEntity<UserResponse> login(HttpServletResponse response, @Valid @RequestBody LoginRequest requestBody) {
         AuthResponse authResponse = authService.login(requestBody);
 
         response.addCookie(cookieService.createRefreshTokenCookie(authResponse.refreshToken()));
         response.addCookie(cookieService.createAccessTokenCookie(authResponse.accessToken()));
 
-        return ResponseEntity.ok(authResponse.userDto());
+        return ResponseEntity.ok(authResponse.userResponse());
     }
 
     @GetMapping("/refresh")

@@ -1,6 +1,6 @@
 package com.ahicode.demo;
 
-import com.ahicode.AsyncTaskExecutor.config.JwtKeyProvider;
+import com.ahicode.AsyncTaskExecutor.config.security.JwtKeyProvider;
 import io.jsonwebtoken.io.DecodingException;
 import io.jsonwebtoken.security.WeakKeyException;
 import org.junit.jupiter.api.BeforeEach;

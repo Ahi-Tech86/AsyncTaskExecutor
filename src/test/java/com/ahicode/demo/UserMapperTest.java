@@ -2,9 +2,9 @@ package com.ahicode.demo;
 
 import com.ahicode.AsyncTaskExecutor.model.dtos.AuthResponse;
 import com.ahicode.AsyncTaskExecutor.model.dtos.RegisterRequest;
-import com.ahicode.AsyncTaskExecutor.model.dtos.UserDto;
+import com.ahicode.AsyncTaskExecutor.model.dtos.UserResponse;
 import com.ahicode.AsyncTaskExecutor.model.entities.UserEntity;
-import com.ahicode.AsyncTaskExecutor.service.UserMapper;
+import com.ahicode.AsyncTaskExecutor.service.mapper.UserMapper;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 
@@ -43,7 +43,7 @@ public class UserMapperTest {
                 "testPassword", createAt
         );
 
-        UserDto expectedDto = userMapper.toDto(entity);
+        UserResponse expectedDto = userMapper.toDto(entity);
 
         assertThat(expectedDto).isNotNull();
         assertThat(expectedDto.email()).isEqualTo(email);
@@ -53,7 +53,7 @@ public class UserMapperTest {
 
     @Test
     void toAuthResponse_shouldCreateResponseWithTokensAndUserDto() {
-        UserDto dto = new UserDto(
+        UserResponse dto = new UserResponse(
                 "test@mail.com",
                 "nickname",
                 LocalDateTime.of(2007, 7, 7, 6, 5)
@@ -64,7 +64,7 @@ public class UserMapperTest {
         AuthResponse expectedResponse = userMapper.toAuthResponse(dto, accessToken, refreshToken);
 
         assertThat(expectedResponse).isNotNull();
-        assertThat(expectedResponse.userDto()).isEqualTo(dto);
+        assertThat(expectedResponse.userResponse()).isEqualTo(dto);
         assertThat(expectedResponse.accessToken()).isEqualTo(accessToken);
         assertThat(expectedResponse.refreshToken()).isEqualTo(refreshToken);
     }

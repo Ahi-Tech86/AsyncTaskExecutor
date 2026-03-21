@@ -1,7 +1,7 @@
 package com.ahicode.AsyncTaskExecutor.model.dtos;
 
 public record AuthResponse(
-        UserDto userDto,
+        UserResponse userResponse,
         String accessToken,
         String refreshToken
 ) {

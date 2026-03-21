@@ -1,8 +1,8 @@
 package com.ahicode.demo;
 
-import com.ahicode.AsyncTaskExecutor.config.JwtKeyProvider;
-import com.ahicode.AsyncTaskExecutor.config.JwtProperties;
-import com.ahicode.AsyncTaskExecutor.service.JwtServiceImpl;
+import com.ahicode.AsyncTaskExecutor.config.security.JwtKeyProvider;
+import com.ahicode.AsyncTaskExecutor.config.security.JwtProperties;
+import com.ahicode.AsyncTaskExecutor.service.jwt.JwtServiceImpl;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.MalformedJwtException;

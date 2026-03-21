@@ -1,10 +1,10 @@
 package com.ahicode.AsyncTaskExecutor.controllers;
 
-import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.TaskDto;
-import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.TaskRequest;
-import com.ahicode.AsyncTaskExecutor.service.CookieService;
-import com.ahicode.AsyncTaskExecutor.service.JwtService;
-import com.ahicode.AsyncTaskExecutor.service.TaskService;
+import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.response.TaskResponse;
+import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.request.TaskRequest;
+import com.ahicode.AsyncTaskExecutor.service.cookie.CookieService;
+import com.ahicode.AsyncTaskExecutor.service.jwt.JwtService;
+import com.ahicode.AsyncTaskExecutor.service.task.TaskService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -22,7 +22,7 @@ public class TaskController {
     private final JwtService jwtService;
 
     @PostMapping
-    public ResponseEntity<TaskDto<?>> createTask(HttpServletRequest request, @RequestBody TaskRequest<?> taskRequest) {
+    public ResponseEntity<TaskResponse<?>> createTask(HttpServletRequest request, @RequestBody TaskRequest<?> taskRequest) {
         Long userId = jwtService.extractUserIdFromAccessToken(
                 cookieService.extractTokenFromCookie(request, "accessToken")
         );
@@ -30,27 +30,27 @@ public class TaskController {
     }
 
     @PostMapping("/batch")
-    public ResponseEntity<List<TaskDto<?>>> createBatchTasks(@RequestBody List<TaskRequest<?>> tasksRequest) {
+    public ResponseEntity<List<TaskResponse<?>>> createBatchTasks(@RequestBody List<TaskRequest<?>> tasksRequest) {
         return ResponseEntity.ok(null);
     }
 
     @GetMapping("/{taskId}")
-    public ResponseEntity<TaskDto<?>> getTaskById(@PathVariable Long taskId) {
+    public ResponseEntity<TaskResponse<?>> getTaskById(@PathVariable Long taskId) {
         return ResponseEntity.ok(null);
     }
 
     @GetMapping()
-    public ResponseEntity<List<TaskDto<?>>> getTasks(@RequestParam(required = false) String status) {
+    public ResponseEntity<List<TaskResponse<?>>> getTasks(@RequestParam(required = false) String status) {
         return ResponseEntity.ok(null);
     }
 
     @DeleteMapping("/{taskId}")
-    public ResponseEntity<TaskDto<?>> cancelTaskById(@PathVariable Long taskId) {
+    public ResponseEntity<TaskResponse<?>> cancelTaskById(@PathVariable Long taskId) {
         return ResponseEntity.ok(null);
     }
 
     @DeleteMapping()
-    public ResponseEntity<List<TaskDto<?>>> cancelTasksById(@RequestParam List<Long> ids) {
+    public ResponseEntity<List<TaskResponse<?>>> cancelTasksById(@RequestParam List<Long> ids) {
         return ResponseEntity.ok(null);
     }
 }

@@ -3,7 +3,7 @@ package com.ahicode.demo;
 import com.ahicode.AsyncTaskExecutor.exception.AppException;
 import com.ahicode.AsyncTaskExecutor.model.entities.UserEntity;
 import com.ahicode.AsyncTaskExecutor.repositories.UserRepository;
-import com.ahicode.AsyncTaskExecutor.service.UserValidationService;
+import com.ahicode.AsyncTaskExecutor.service.validation.UserValidationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
