@@ -9,5 +9,6 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
         @JsonSubTypes.Type(value = FibonacciTask.class, name = "fibonacci"),
         @JsonSubTypes.Type(value = PrimeSieveTask.class, name = "prime_sieve")
 })
-public abstract class TaskRequest {
+public abstract class TaskRequest<P> {
+    public abstract P getParams();
 }

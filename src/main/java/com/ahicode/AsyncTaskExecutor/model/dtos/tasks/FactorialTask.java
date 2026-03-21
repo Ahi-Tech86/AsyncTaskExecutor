@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 
 @Getter
-public class FactorialTask extends TaskRequest {
+public class FactorialTask extends TaskRequest<FactorialParams> {
     private final FactorialParams params;
 
     @JsonCreator
@@ -13,17 +13,8 @@ public class FactorialTask extends TaskRequest {
         this.params = params;
     }
 
-    public long getN() {
-        return params.getN();
-    }
-
-    @Getter
-    public static class FactorialParams {
-        private final long n;
-
-        @JsonCreator
-        public FactorialParams(@JsonProperty("n") long n) {
-            this.n = n;
-        }
+    @Override
+    public FactorialParams getParams() {
+        return params;
     }
 }

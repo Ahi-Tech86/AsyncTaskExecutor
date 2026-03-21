@@ -5,7 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 
 @Getter
-public class FibonacciTask extends TaskRequest {
+public class FibonacciTask extends TaskRequest<FibonacciParams> {
     private final FibonacciParams params;
 
     @JsonCreator
@@ -13,13 +13,8 @@ public class FibonacciTask extends TaskRequest {
         this.params = params;
     }
 
-    @Getter
-    public static class FibonacciParams {
-        private final long n;
-
-        @JsonCreator
-        public FibonacciParams(@JsonProperty("n") long n) {
-            this.n = n;
-        }
+    @Override
+    public FibonacciParams getParams() {
+        return params;
     }
 }
