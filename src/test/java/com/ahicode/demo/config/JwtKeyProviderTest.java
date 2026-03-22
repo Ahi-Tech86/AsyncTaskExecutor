@@ -1,4 +1,4 @@
-package com.ahicode.demo;
+package com.ahicode.demo.config;
 
 import com.ahicode.AsyncTaskExecutor.config.security.JwtKeyProvider;
 import io.jsonwebtoken.io.DecodingException;

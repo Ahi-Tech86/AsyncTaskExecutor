@@ -1,4 +1,4 @@
-package com.ahicode.demo;
+package com.ahicode.demo.service;
 
 import com.ahicode.AsyncTaskExecutor.exception.AppException;
 import com.ahicode.AsyncTaskExecutor.model.entities.UserEntity;
