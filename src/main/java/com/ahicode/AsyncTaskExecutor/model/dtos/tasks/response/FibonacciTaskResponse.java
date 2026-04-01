@@ -13,10 +13,11 @@ public class FibonacciTaskResponse extends TaskResponse<FibonacciParams> {
     public FibonacciTaskResponse(
             @JsonProperty("id") String id,
             @JsonProperty("create_at") LocalDateTime createAt,
+            @JsonProperty("start_time") LocalDateTime startTime,
             @JsonProperty("status") TaskStatus status,
             @JsonProperty("result") String result,
             @JsonProperty("params") FibonacciParams params
     ) {
-        super(id, params, createAt, status, result);
+        super(id, params, createAt, startTime, status, result);
     }
 }

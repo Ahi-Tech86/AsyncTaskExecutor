@@ -13,10 +13,11 @@ public class PrimeSieveTaskResponse extends TaskResponse<PrimeSieveParams> {
     public PrimeSieveTaskResponse(
             @JsonProperty("id") String id,
             @JsonProperty("create_at") LocalDateTime createAt,
+            @JsonProperty("startTime") LocalDateTime startTime,
             @JsonProperty("status") TaskStatus status,
             @JsonProperty("result") String result,
             @JsonProperty("params") PrimeSieveParams params
     ) {
-        super(id, params, createAt, status, result);
+        super(id, params, createAt, startTime, status, result);
     }
 }

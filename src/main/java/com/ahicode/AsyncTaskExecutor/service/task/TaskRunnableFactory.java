@@ -1,0 +1,184 @@
+package com.ahicode.AsyncTaskExecutor.service.task;
+
+import com.ahicode.AsyncTaskExecutor.exception.TaskExecutionException;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+@Slf4j
+@Service
+public class TaskRunnableFactory {
+
+    public Runnable createFactorialTaskRunnable(long n) {
+        if (n < 0) {
+            throw new TaskExecutionException("The N must be non-negative", Thread.currentThread().getName());
+        }
+
+        return () -> {
+            long startTime = System.nanoTime();
+
+            log.info("Factorial task started: n = {}", n);
+            BigInteger result = BigInteger.ONE;
+
+            try {
+                for (long i = 2; i <= n; i++) {
+                    if (Thread.currentThread().isInterrupted()) {
+                        log.warn("Factorial task interrupted at i = {}", i);
+                        return;
+                    }
+
+                    result = result.multiply(BigInteger.valueOf(i));
+
+                    if (i % (n / 100 + 1) == 0) {
+                        log.debug("Factorial progress: {}%", (i * 100 / n));
+                    }
+                }
+
+                log.info("Factorial task completed. Result has {} digits", result.toString().length());
+            } catch (OutOfMemoryError e) {
+                log.error("Factorial OOM: result too large", e);
+            } catch (Exception e) {
+                log.error("Factorial task failed", e);
+            }
+
+            long endTime = System.nanoTime();
+            long duration = (endTime - startTime) / 1_000_000_000;
+            log.warn("Execution time: {} s", duration);
+        };
+    }
+
+    public Runnable createFibonacciTaskRunnable(long n) {
+        if (n < 0) {
+            throw new TaskExecutionException("The N must be non-negative", Thread.currentThread().getName());
+        }
+
+        return () -> {
+            log.info("Fibonacci task started: n = {}", n);
+            try {
+                BigInteger fib = fastDoublingFibonacci(n);
+                log.info("Fibonacci task completed. F({}) has {} digits.", n, fib.toString().length());
+            } catch (InterruptedException e) {
+                log.warn("Fibonacci task interrupted");
+                Thread.currentThread().interrupt();
+            } catch (Exception e) {
+                log.error("Fibonacci task failed", e);
+            }
+        };
+    }
+
+    public Runnable createPrimeSieveTaskRunnable(long limit) {
+        if (limit < 2) {
+            throw new TaskExecutionException("limit must be >= 2", Thread.currentThread().getName());
+        }
+        return () -> {
+            log.info("Prime sieve task started: limit = {}", limit);
+            try {
+                long count = segmentedSieve(limit);
+                log.info("Prime sieve task completed. Found {} primes up to {}.",
+                        count, limit);
+            } catch (InterruptedException e) {
+                log.warn("Prime sieve task interrupted");
+                Thread.currentThread().interrupt();
+            } catch (Exception e) {
+                log.error("Prime sieve task failed", e);
+            }
+        };
+    }
+
+    private BigInteger fastDoublingFibonacci(long n) throws InterruptedException {
+        if (n == 0) return BigInteger.ZERO;
+        if (n == 1) return BigInteger.ONE;
+
+        long k = n;
+        BigInteger a = BigInteger.ZERO;
+        BigInteger b = BigInteger.ONE;
+
+        for (long bit = Long.highestOneBit(k); bit != 0; bit >>= 1) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new InterruptedException();
+            }
+
+            BigInteger d = a.multiply(b.shiftLeft(1).subtract(a));
+            BigInteger e = a.multiply(a).add(b.multiply(b));
+            a = d;
+            b = e;
+
+            if ((k & bit) != 0) {
+                BigInteger c = a.add(b);
+                a = b;
+                b = c;
+            }
+        }
+
+        return a;
+    }
+
+    private long segmentedSieve(long limit) throws InterruptedException {
+        if (limit < 2) return 0;
+
+        int sqrt = (int) Math.sqrt(limit);
+
+        boolean[] isPrimeSmall = new boolean[sqrt + 1];
+        Arrays.fill(isPrimeSmall, true);
+        isPrimeSmall[0] = isPrimeSmall[1] = false;
+
+        for (int i = 2; i <= sqrt; i++) {
+            if (isPrimeSmall[i]) {
+                for (int j = i * i; j <= sqrt; j+= i) {
+                    isPrimeSmall[j] = false;
+                }
+            }
+        }
+
+        List<Integer> primesSmall = new ArrayList<>();
+        for (int i = 2; i <= sqrt; i++) {
+            if (isPrimeSmall[i]) {
+                primesSmall.add(i);
+            }
+        }
+
+        long primeCount = primesSmall.size();
+        long segmentSize = Math.max(1_000_000, sqrt);
+        long low = sqrt + 1;
+        long high;
+
+        while (low <= limit) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new InterruptedException();
+            }
+
+            high = Math.min(low + segmentSize - 1, limit);
+            boolean[] isPrimeSegment = new boolean[(int) (high - low + 1)];
+
+            for (int i = 0; i < isPrimeSegment.length; i++) {
+                isPrimeSegment[i] = true;
+            }
+
+            for (int p : primesSmall) {
+                long start = Math.max((long) p * p, ((low + p - 1) / p) * p);
+
+                for (long j = start; j <= high ; j += p) {
+                    isPrimeSegment[(int) (j - low)] = false;
+                }
+            }
+
+            for (long i = low; i <= high; i++) {
+                if (isPrimeSegment[(int) (i - low)]) {
+                    primeCount++;
+                }
+            }
+
+            if ((low / segmentSize) % 10 == 0) {
+                log.debug("Prime sieve progress: {}%", (low * 100 / limit));
+            }
+
+            low = high + 1;
+        }
+
+        return primeCount;
+    }
+}
