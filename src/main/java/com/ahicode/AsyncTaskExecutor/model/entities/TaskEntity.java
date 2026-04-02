@@ -1,6 +1,7 @@
 package com.ahicode.AsyncTaskExecutor.model.entities;
 
 import com.ahicode.AsyncTaskExecutor.model.enums.TaskStatus;
+import com.ahicode.AsyncTaskExecutor.model.enums.TaskType;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -27,8 +28,9 @@ public class TaskEntity {
     @Column(name = "user_id", nullable = false)
     private Long userId;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "type", nullable = false, updatable = false)
-    private String type;
+    private TaskType type;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb", nullable = false, updatable = false)

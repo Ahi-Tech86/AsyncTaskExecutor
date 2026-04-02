@@ -1,5 +1,6 @@
 package com.ahicode.AsyncTaskExecutor.model.dtos.tasks.request;
 
+import com.ahicode.AsyncTaskExecutor.model.enums.TaskType;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 
@@ -11,4 +12,5 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 })
 public abstract class TaskRequest<P> {
     public abstract P getParams();
+    public abstract TaskType getType();
 }

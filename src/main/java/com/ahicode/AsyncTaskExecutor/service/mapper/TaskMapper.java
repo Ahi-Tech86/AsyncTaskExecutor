@@ -10,7 +10,11 @@ import org.mapstruct.Mapping;
 @Mapper(componentModel = "spring", uses = {ParamsConverter.class, TaskTypeResolver.class})
 public interface TaskMapper {
 
-    @Mapping(target = "type", ignore = true)
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "userId", ignore = true)
+    @Mapping(target = "status", ignore = true)
+    @Mapping(target = "createAt", ignore = true)
+    @Mapping(target = "startTime", ignore = true)
     @Mapping(target = "params", source = "request.params")
     TaskEntity toEntity(TaskRequest<?> request);
 }

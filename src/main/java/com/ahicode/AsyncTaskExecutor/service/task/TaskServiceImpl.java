@@ -1,63 +1,59 @@
 package com.ahicode.AsyncTaskExecutor.service.task;
 
-import com.ahicode.AsyncTaskExecutor.exception.AppException;
 import com.ahicode.AsyncTaskExecutor.exception.TaskExecutionException;
-import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.params.FactorialParams;
-import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.params.FibonacciParams;
-import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.params.PrimeSieveParams;
-import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.response.FactorialTaskResponse;
-import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.response.FibonacciTaskResponse;
-import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.response.PrimeSieveTaskResponse;
 import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.response.TaskResponse;
 import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.request.TaskRequest;
 import com.ahicode.AsyncTaskExecutor.model.entities.TaskEntity;
 import com.ahicode.AsyncTaskExecutor.model.enums.TaskStatus;
+import com.ahicode.AsyncTaskExecutor.model.enums.TaskType;
 import com.ahicode.AsyncTaskExecutor.repositories.TaskRepository;
+import com.ahicode.AsyncTaskExecutor.service.handlers.TaskHandler;
 import com.ahicode.AsyncTaskExecutor.service.mapper.TaskMapper;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class TaskServiceImpl implements TaskService {
 
-    private final TaskRunnableFactory taskRunnableFactory;
-    private final TaskTypeResolver typeResolver;
+    private final Map<TaskType, TaskHandler> handlerMap;
     private final TaskRepository taskRepository;
     private final Executor taskExecutor;
     private final TaskMapper taskMapper;
 
+    public TaskServiceImpl(
+            TaskRepository repository, Executor executor,
+            TaskMapper taskMapper, List<TaskHandler> handlers
+    ) {
+        this.taskRepository = repository;
+        this.taskExecutor = executor;
+        this.taskMapper = taskMapper;
+
+        this.handlerMap = handlers.stream().collect(Collectors.toMap(
+                TaskHandler::getTaskType, Function.identity()
+        ));
+    }
+
     @Override
     public TaskResponse<?> createTask(Long userId, TaskRequest<?> requestBody) {
-        String taskType = typeResolver.resolveType(requestBody);
+        TaskHandler handler = handlerMap.get(requestBody.getType());
+        if (handler == null) {
+            throw new TaskExecutionException("Task type is not defined", Thread.currentThread().getName());
+        }
+
+        Object params = requestBody.getParams();
 
         TaskEntity task = taskMapper.toEntity(requestBody);
         task.setUserId(userId);
-        task.setType(taskType);
         task.setCreateAt(LocalDateTime.now());
 
-        Runnable taskRunnable;
-
-        switch (taskType) {
-            case "factorial" -> {
-                FactorialParams params = (FactorialParams) requestBody.getParams();
-                taskRunnable = taskRunnableFactory.createFactorialTaskRunnable(params.n());
-            }
-            case "fibonacci" -> {
-                FibonacciParams params = (FibonacciParams) requestBody.getParams();
-                taskRunnable = taskRunnableFactory.createFibonacciTaskRunnable(params.n());
-            }
-            case "prime_sieve" -> {
-                PrimeSieveParams params = (PrimeSieveParams) requestBody.getParams();
-                taskRunnable = taskRunnableFactory.createPrimeSieveTaskRunnable(params.limit());
-            }
-            default -> throw new TaskExecutionException("Task type is not defined", Thread.currentThread().getName());
-        }
+        Runnable taskRunnable = handler.createRunnable(params);
 
         TaskEntity savedTask;
  
@@ -78,42 +74,12 @@ public class TaskServiceImpl implements TaskService {
             savedTask = taskRepository.save(task);
         }
 
-        TaskResponse<?> response;
-
-        switch (taskType) {
-            case "factorial" -> {
-                response = new FactorialTaskResponse(
-                        String.valueOf(savedTask.getId()),
-                        savedTask.getCreateAt(),
-                        savedTask.getStartTime(),
-                        savedTask.getStatus(),
-                        null,
-                        (FactorialParams) requestBody.getParams()
-                );
-            }
-            case "fibonacci" -> {
-                response = new FibonacciTaskResponse(
-                        String.valueOf(savedTask.getId()),
-                        savedTask.getCreateAt(),
-                        savedTask.getStartTime(),
-                        savedTask.getStatus(),
-                        null,
-                        (FibonacciParams) requestBody.getParams()
-                );
-            }
-            case "prime_sieve" -> {
-                response = new PrimeSieveTaskResponse(
-                        String.valueOf(savedTask.getId()),
-                        savedTask.getCreateAt(),
-                        savedTask.getStartTime(),
-                        savedTask.getStatus(),
-                        null,
-                        (PrimeSieveParams) requestBody.getParams()
-                );
-            }
-            default -> throw new AppException("", HttpStatus.BAD_REQUEST);
-        }
-
-        return response;
+        return handler.createResponse(
+                String.valueOf(savedTask.getId()),
+                savedTask.getCreateAt(),
+                savedTask.getStartTime(),
+                savedTask.getStatus(),
+                params
+        );
     }
 }

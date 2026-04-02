@@ -1,0 +1,46 @@
+package com.ahicode.AsyncTaskExecutor.service.handlers;
+
+import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.params.FibonacciParams;
+import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.response.FibonacciTaskResponse;
+import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.response.TaskResponse;
+import com.ahicode.AsyncTaskExecutor.model.enums.TaskStatus;
+import com.ahicode.AsyncTaskExecutor.model.enums.TaskType;
+import com.ahicode.AsyncTaskExecutor.service.task.TaskRunnableFactory;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDateTime;
+
+@Component
+@RequiredArgsConstructor
+public class FibonacciTaskHandler implements TaskHandler {
+
+    private final TaskRunnableFactory factory;
+
+    @Override
+    public TaskType getTaskType() {
+        return TaskType.FIBONACCI;
+    }
+
+    @Override
+    public Runnable createRunnable(Object params) {
+        if (!(params instanceof FibonacciParams)) {
+            throw new IllegalArgumentException("Expected FibonacciParams");
+        }
+
+        FibonacciParams p = (FibonacciParams) params;
+
+        return factory.createFibonacciTaskRunnable(p.n());
+    }
+
+    @Override
+    public TaskResponse<?> createResponse(String id, LocalDateTime createAt, LocalDateTime startTime, TaskStatus status, Object params) {
+        if (!(params instanceof FibonacciParams)) {
+            throw new IllegalArgumentException("Expected FibonacciParams");
+        }
+
+        FibonacciParams p = (FibonacciParams) params;
+
+        return new FibonacciTaskResponse(id, createAt, startTime, status, null, p);
+    }
+}

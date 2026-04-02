@@ -1,0 +1,46 @@
+package com.ahicode.AsyncTaskExecutor.service.handlers;
+
+import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.params.PrimeSieveParams;
+import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.response.PrimeSieveTaskResponse;
+import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.response.TaskResponse;
+import com.ahicode.AsyncTaskExecutor.model.enums.TaskStatus;
+import com.ahicode.AsyncTaskExecutor.model.enums.TaskType;
+import com.ahicode.AsyncTaskExecutor.service.task.TaskRunnableFactory;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDateTime;
+
+@Component
+@RequiredArgsConstructor
+public class PrimeSieveTaskHandler implements TaskHandler {
+
+    private final TaskRunnableFactory factory;
+
+    @Override
+    public TaskType getTaskType() {
+        return TaskType.PRIME_SIEVE;
+    }
+
+    @Override
+    public Runnable createRunnable(Object params) {
+        if (!(params instanceof PrimeSieveParams)) {
+            throw new IllegalArgumentException("Expected PrimeSieveParams");
+        }
+
+        PrimeSieveParams p = (PrimeSieveParams) params;
+
+        return factory.createPrimeSieveTaskRunnable(p.limit());
+    }
+
+    @Override
+    public TaskResponse<?> createResponse(String id, LocalDateTime createAt, LocalDateTime startTime, TaskStatus status, Object params) {
+        if (!(params instanceof PrimeSieveParams)) {
+            throw new IllegalArgumentException("Expected PrimeSieveParams");
+        }
+
+        PrimeSieveParams p = (PrimeSieveParams) params;
+
+        return new PrimeSieveTaskResponse(id, createAt, startTime, status, null, p);
+    }
+}
