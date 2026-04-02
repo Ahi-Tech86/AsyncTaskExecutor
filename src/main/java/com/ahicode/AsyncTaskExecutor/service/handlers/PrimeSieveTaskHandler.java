@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
@@ -23,18 +24,18 @@ public class PrimeSieveTaskHandler implements TaskHandler {
     }
 
     @Override
-    public Runnable createRunnable(Object params) {
+    public Runnable createRunnable(UUID taskUuid, Object params) {
         if (!(params instanceof PrimeSieveParams)) {
             throw new IllegalArgumentException("Expected PrimeSieveParams");
         }
 
         PrimeSieveParams p = (PrimeSieveParams) params;
 
-        return factory.createPrimeSieveTaskRunnable(p.limit());
+        return factory.createPrimeSieveTaskRunnable(taskUuid, p.limit());
     }
 
     @Override
-    public TaskResponse<?> createResponse(String id, LocalDateTime createAt, LocalDateTime startTime, TaskStatus status, Object params) {
+    public TaskResponse<?> createResponse(UUID id, LocalDateTime createAt, LocalDateTime startTime, TaskStatus status, Object params) {
         if (!(params instanceof PrimeSieveParams)) {
             throw new IllegalArgumentException("Expected PrimeSieveParams");
         }

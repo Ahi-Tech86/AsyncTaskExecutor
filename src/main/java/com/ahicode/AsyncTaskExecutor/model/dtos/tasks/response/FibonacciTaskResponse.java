@@ -6,12 +6,13 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 public class FibonacciTaskResponse extends TaskResponse<FibonacciParams> {
 
     @JsonCreator
     public FibonacciTaskResponse(
-            @JsonProperty("id") String id,
+            @JsonProperty("id") UUID id,
             @JsonProperty("create_at") LocalDateTime createAt,
             @JsonProperty("start_time") LocalDateTime startTime,
             @JsonProperty("status") TaskStatus status,

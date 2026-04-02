@@ -5,13 +5,14 @@ import com.ahicode.AsyncTaskExecutor.model.enums.TaskStatus;
 import com.ahicode.AsyncTaskExecutor.model.enums.TaskType;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 public interface TaskHandler {
     TaskType getTaskType();
 
-    Runnable createRunnable(Object params);
+    Runnable createRunnable(UUID taskUuid, Object params);
 
     TaskResponse<?> createResponse(
-            String id, LocalDateTime createAt, LocalDateTime startTime, TaskStatus status, Object params
+            UUID uuid, LocalDateTime createAt, LocalDateTime startTime, TaskStatus status, Object params
     );
 }

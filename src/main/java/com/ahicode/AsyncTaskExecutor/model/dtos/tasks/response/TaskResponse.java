@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import lombok.Getter;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
 @JsonSubTypes({
@@ -17,7 +18,7 @@ import java.time.LocalDateTime;
 })
 @Getter
 public abstract class TaskResponse<P> {
-    private final String id;
+    private final UUID id;
     private final P params;
     private final LocalDateTime createAt;
     private final LocalDateTime startTime;
@@ -26,7 +27,7 @@ public abstract class TaskResponse<P> {
 
     @JsonCreator
     public TaskResponse(
-            @JsonProperty("id") String id,
+            @JsonProperty("id") UUID id,
             @JsonProperty("params") P params,
             @JsonProperty("create_at") LocalDateTime createAt,
             @JsonProperty("start_time") LocalDateTime startTime,

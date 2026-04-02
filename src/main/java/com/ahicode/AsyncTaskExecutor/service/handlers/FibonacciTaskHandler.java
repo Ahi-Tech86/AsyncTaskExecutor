@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
@@ -23,18 +24,18 @@ public class FibonacciTaskHandler implements TaskHandler {
     }
 
     @Override
-    public Runnable createRunnable(Object params) {
+    public Runnable createRunnable(UUID taskUuid, Object params) {
         if (!(params instanceof FibonacciParams)) {
             throw new IllegalArgumentException("Expected FibonacciParams");
         }
 
         FibonacciParams p = (FibonacciParams) params;
 
-        return factory.createFibonacciTaskRunnable(p.n());
+        return factory.createFibonacciTaskRunnable(taskUuid, p.n());
     }
 
     @Override
-    public TaskResponse<?> createResponse(String id, LocalDateTime createAt, LocalDateTime startTime, TaskStatus status, Object params) {
+    public TaskResponse<?> createResponse(UUID id, LocalDateTime createAt, LocalDateTime startTime, TaskStatus status, Object params) {
         if (!(params instanceof FibonacciParams)) {
             throw new IllegalArgumentException("Expected FibonacciParams");
         }

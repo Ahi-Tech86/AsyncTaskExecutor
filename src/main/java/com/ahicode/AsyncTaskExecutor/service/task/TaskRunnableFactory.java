@@ -1,6 +1,8 @@
 package com.ahicode.AsyncTaskExecutor.service.task;
 
 import com.ahicode.AsyncTaskExecutor.exception.TaskExecutionException;
+import com.ahicode.AsyncTaskExecutor.repositories.TaskRepository;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -8,12 +10,13 @@ import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 @Slf4j
 @Service
 public class TaskRunnableFactory {
 
-    public Runnable createFactorialTaskRunnable(long n) {
+    public Runnable createFactorialTaskRunnable(UUID taskUuid, long n) {
         if (n < 0) {
             throw new TaskExecutionException("The N must be non-negative", Thread.currentThread().getName());
         }
@@ -51,7 +54,7 @@ public class TaskRunnableFactory {
         };
     }
 
-    public Runnable createFibonacciTaskRunnable(long n) {
+    public Runnable createFibonacciTaskRunnable(UUID taskUuid, long n) {
         if (n < 0) {
             throw new TaskExecutionException("The N must be non-negative", Thread.currentThread().getName());
         }
@@ -70,7 +73,7 @@ public class TaskRunnableFactory {
         };
     }
 
-    public Runnable createPrimeSieveTaskRunnable(long limit) {
+    public Runnable createPrimeSieveTaskRunnable(UUID taskUuid, long limit) {
         if (limit < 2) {
             throw new TaskExecutionException("limit must be >= 2", Thread.currentThread().getName());
         }

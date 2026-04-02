@@ -12,6 +12,7 @@ import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 import java.util.Map;
+import java.util.UUID;
 
 @Entity
 @Getter
@@ -24,6 +25,9 @@ public class TaskEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "task_uuid", nullable = false, unique = true, updatable = false)
+    private UUID taskUuid;
 
     @Column(name = "user_id", nullable = false)
     private Long userId;
@@ -45,4 +49,18 @@ public class TaskEntity {
 
     @Column(name = "start_time")
     private LocalDateTime startTime;
+
+    @Column(name = "completed_at")
+    private LocalDateTime completedAt;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private Map<String, Object> result;
+
+    @PrePersist
+    public void generateUuid() {
+        if (taskUuid == null) {
+            taskUuid = UUID.randomUUID();
+        }
+    }
 }

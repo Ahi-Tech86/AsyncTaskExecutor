@@ -53,7 +53,7 @@ public class TaskServiceImpl implements TaskService {
         task.setUserId(userId);
         task.setCreateAt(LocalDateTime.now());
 
-        Runnable taskRunnable = handler.createRunnable(params);
+        Runnable taskRunnable = handler.createRunnable(task.getTaskUuid(), params);
 
         TaskEntity savedTask;
  
@@ -75,7 +75,7 @@ public class TaskServiceImpl implements TaskService {
         }
 
         return handler.createResponse(
-                String.valueOf(savedTask.getId()),
+                savedTask.getTaskUuid(),
                 savedTask.getCreateAt(),
                 savedTask.getStartTime(),
                 savedTask.getStatus(),
