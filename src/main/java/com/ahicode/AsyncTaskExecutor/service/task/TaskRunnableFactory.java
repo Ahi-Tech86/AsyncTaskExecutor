@@ -1,20 +1,23 @@
 package com.ahicode.AsyncTaskExecutor.service.task;
 
 import com.ahicode.AsyncTaskExecutor.exception.TaskExecutionException;
+import com.ahicode.AsyncTaskExecutor.model.entities.TaskEntity;
+import com.ahicode.AsyncTaskExecutor.model.enums.TaskStatus;
 import com.ahicode.AsyncTaskExecutor.repositories.TaskRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.math.BigInteger;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.UUID;
+import java.time.LocalDateTime;
+import java.util.*;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class TaskRunnableFactory {
+
+    private final TaskRepository repository;
 
     public Runnable createFactorialTaskRunnable(UUID taskUuid, long n) {
         if (n < 0) {
@@ -51,6 +54,19 @@ public class TaskRunnableFactory {
             long endTime = System.nanoTime();
             long duration = (endTime - startTime) / 1_000_000_000;
             log.warn("Execution time: {} s", duration);
+
+            Optional<TaskEntity> optionalTask = repository.findByTaskUuid(taskUuid);
+
+            if (optionalTask.isEmpty()) {
+                throw new IllegalArgumentException("Task didn't find by uuid " + taskUuid);
+            }
+
+            TaskEntity task = optionalTask.get();
+            task.setStatus(TaskStatus.COMPLETED);
+            task.setCompletedAt(LocalDateTime.now());
+            task.setResult(Map.of("result", String.format("%s! has %s digits", n, result.toString().length())));
+
+            repository.save(task);
         };
     }
 
@@ -60,9 +76,13 @@ public class TaskRunnableFactory {
         }
 
         return () -> {
+            long startTime = System.nanoTime();
+
             log.info("Fibonacci task started: n = {}", n);
+            BigInteger fib = null;
+            
             try {
-                BigInteger fib = fastDoublingFibonacci(n);
+                fib = fastDoublingFibonacci(n);
                 log.info("Fibonacci task completed. F({}) has {} digits.", n, fib.toString().length());
             } catch (InterruptedException e) {
                 log.warn("Fibonacci task interrupted");
@@ -70,6 +90,24 @@ public class TaskRunnableFactory {
             } catch (Exception e) {
                 log.error("Fibonacci task failed", e);
             }
+
+            long endTime = System.nanoTime();
+            long duration = (endTime - startTime) / 1_000_000_000;
+            log.warn("Execution time: {} s", duration);
+
+            Optional<TaskEntity> optionalTask = repository.findByTaskUuid(taskUuid);
+
+            if (optionalTask.isEmpty()) {
+                throw new IllegalArgumentException("Task didn't find by uuid " + taskUuid);
+            }
+
+            TaskEntity task = optionalTask.get();
+            task.setStatus(TaskStatus.COMPLETED);
+            task.setCompletedAt(LocalDateTime.now());
+            task.setResult(Map.of("result", String.format("F(%s) has %s digits", n, fib.toString().length())));
+
+            repository.save(task);
+
         };
     }
 
@@ -78,9 +116,13 @@ public class TaskRunnableFactory {
             throw new TaskExecutionException("limit must be >= 2", Thread.currentThread().getName());
         }
         return () -> {
+            long startTime = System.nanoTime();
+
             log.info("Prime sieve task started: limit = {}", limit);
+            long count = 0;
+            
             try {
-                long count = segmentedSieve(limit);
+                count = segmentedSieve(limit);
                 log.info("Prime sieve task completed. Found {} primes up to {}.",
                         count, limit);
             } catch (InterruptedException e) {
@@ -89,6 +131,23 @@ public class TaskRunnableFactory {
             } catch (Exception e) {
                 log.error("Prime sieve task failed", e);
             }
+
+            long endTime = System.nanoTime();
+            long duration = (endTime - startTime) / 1_000_000_000;
+            log.warn("Execution time: {} s", duration);
+
+            Optional<TaskEntity> optionalTask = repository.findByTaskUuid(taskUuid);
+
+            if (optionalTask.isEmpty()) {
+                throw new IllegalArgumentException("Task didn't find by uuid " + taskUuid);
+            }
+
+            TaskEntity task = optionalTask.get();
+            task.setStatus(TaskStatus.COMPLETED);
+            task.setCompletedAt(LocalDateTime.now());
+            task.setResult(Map.of("result", String.format("Found %s primes up to %s", count, limit)));
+
+            repository.save(task);
         };
     }
 

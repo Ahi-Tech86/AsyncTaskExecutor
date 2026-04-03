@@ -13,8 +13,10 @@ public interface TaskMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "userId", ignore = true)
     @Mapping(target = "status", ignore = true)
+    @Mapping(target = "result", ignore = true)
     @Mapping(target = "createAt", ignore = true)
     @Mapping(target = "startTime", ignore = true)
     @Mapping(target = "params", source = "request.params")
+    @Mapping(target = "taskUuid", expression = "java(java.util.UUID.randomUUID())")
     TaskEntity toEntity(TaskRequest<?> request);
 }
