@@ -1,15 +1,11 @@
 package com.ahicode.AsyncTaskExecutor.service.task;
 
 import com.ahicode.AsyncTaskExecutor.exception.TaskExecutionException;
-import com.ahicode.AsyncTaskExecutor.model.entities.TaskEntity;
-import com.ahicode.AsyncTaskExecutor.model.enums.TaskStatus;
-import com.ahicode.AsyncTaskExecutor.repositories.TaskRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.math.BigInteger;
-import java.time.LocalDateTime;
 import java.util.*;
 
 @Slf4j
@@ -17,7 +13,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class TaskRunnableFactory {
 
-    private final TaskRepository repository;
+    private final TaskTransactionalService service;
 
     public Runnable createFactorialTaskRunnable(UUID taskUuid, long n) {
         if (n < 0) {
@@ -55,18 +51,7 @@ public class TaskRunnableFactory {
             long duration = (endTime - startTime) / 1_000_000_000;
             log.warn("Execution time: {} s", duration);
 
-            Optional<TaskEntity> optionalTask = repository.findByTaskUuid(taskUuid);
-
-            if (optionalTask.isEmpty()) {
-                throw new IllegalArgumentException("Task didn't find by uuid " + taskUuid);
-            }
-
-            TaskEntity task = optionalTask.get();
-            task.setStatus(TaskStatus.COMPLETED);
-            task.setCompletedAt(LocalDateTime.now());
-            task.setResult(Map.of("result", String.format("%s! has %s digits", n, result.toString().length())));
-
-            repository.save(task);
+            service.completeTask(taskUuid, String.format("%s! has %s digits", n, result.toString().length()));
         };
     }
 
@@ -95,19 +80,7 @@ public class TaskRunnableFactory {
             long duration = (endTime - startTime) / 1_000_000_000;
             log.warn("Execution time: {} s", duration);
 
-            Optional<TaskEntity> optionalTask = repository.findByTaskUuid(taskUuid);
-
-            if (optionalTask.isEmpty()) {
-                throw new IllegalArgumentException("Task didn't find by uuid " + taskUuid);
-            }
-
-            TaskEntity task = optionalTask.get();
-            task.setStatus(TaskStatus.COMPLETED);
-            task.setCompletedAt(LocalDateTime.now());
-            task.setResult(Map.of("result", String.format("F(%s) has %s digits", n, fib.toString().length())));
-
-            repository.save(task);
-
+            service.completeTask(taskUuid, String.format("F(%s) has %s digits", n, fib.toString().length()));
         };
     }
 
@@ -136,18 +109,7 @@ public class TaskRunnableFactory {
             long duration = (endTime - startTime) / 1_000_000_000;
             log.warn("Execution time: {} s", duration);
 
-            Optional<TaskEntity> optionalTask = repository.findByTaskUuid(taskUuid);
-
-            if (optionalTask.isEmpty()) {
-                throw new IllegalArgumentException("Task didn't find by uuid " + taskUuid);
-            }
-
-            TaskEntity task = optionalTask.get();
-            task.setStatus(TaskStatus.COMPLETED);
-            task.setCompletedAt(LocalDateTime.now());
-            task.setResult(Map.of("result", String.format("Found %s primes up to %s", count, limit)));
-
-            repository.save(task);
+            service.completeTask(taskUuid, String.format("Found %s primes up to %s", count, limit));
         };
     }
 

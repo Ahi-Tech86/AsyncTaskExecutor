@@ -52,11 +52,12 @@ public class TaskServiceImpl implements TaskService {
         TaskEntity task = taskMapper.toEntity(requestBody);
         task.setUserId(userId);
         task.setCreateAt(LocalDateTime.now());
+        task.setStatus(TaskStatus.PENDING);
 
         Runnable taskRunnable = handler.createRunnable(task.getTaskUuid(), params);
 
         TaskEntity savedTask;
- 
+
         try {
             // try to execute task
             // set to task PROCESSING status
@@ -70,7 +71,6 @@ public class TaskServiceImpl implements TaskService {
             // if queue in executor is full
             // set to task PENDING status
             // save task in db
-            task.setStatus(TaskStatus.PENDING);
             savedTask = taskRepository.save(task);
         }
 
