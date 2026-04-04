@@ -53,8 +53,8 @@ public class AuthServiceImpl implements AuthService {
         UserEntity user = validationService.isUserExistsByEmail(email);
 
         if (passwordEncoder.matches(requestBody.password(), user.getPassword())) {
-            String jwtAccessToken = jwtService.generateAccessToken(user.getId(), user.getEmail());
-            String jwtRefreshToken = jwtService.generateRefreshToken(user.getId(), user.getEmail());
+            String jwtAccessToken = jwtService.generateAccessToken(user.getPublicId().toString(), user.getEmail());
+            String jwtRefreshToken = jwtService.generateRefreshToken(user.getPublicId().toString(), user.getEmail());
             UserResponse userResponse = userMapper.toDto(user);
 
             log.info("Successful login to {} account", email);

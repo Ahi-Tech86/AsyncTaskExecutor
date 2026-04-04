@@ -9,11 +9,13 @@ import com.ahicode.AsyncTaskExecutor.model.enums.TaskType;
 import com.ahicode.AsyncTaskExecutor.repositories.TaskRepository;
 import com.ahicode.AsyncTaskExecutor.service.handlers.TaskHandler;
 import com.ahicode.AsyncTaskExecutor.service.mapper.TaskMapper;
+import com.ahicode.AsyncTaskExecutor.service.validation.UserValidationService;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Function;
@@ -24,13 +26,15 @@ public class TaskServiceImpl implements TaskService {
 
     private final Map<TaskType, TaskHandler> handlerMap;
     private final TaskRepository taskRepository;
+    private final UserValidationService userValidationService;
     private final Executor taskExecutor;
     private final TaskMapper taskMapper;
 
     public TaskServiceImpl(
-            TaskRepository repository, Executor executor,
+            TaskRepository repository, Executor executor, UserValidationService userValidationService,
             TaskMapper taskMapper, List<TaskHandler> handlers
     ) {
+        this.userValidationService = userValidationService;
         this.taskRepository = repository;
         this.taskExecutor = executor;
         this.taskMapper = taskMapper;
@@ -41,13 +45,15 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
-    public TaskResponse<?> createTask(Long userId, TaskRequest<?> requestBody) {
+    public TaskResponse<?> createTask(UUID publicId, TaskRequest<?> requestBody) {
         TaskHandler handler = handlerMap.get(requestBody.getType());
         if (handler == null) {
             throw new TaskExecutionException("Task type is not defined", Thread.currentThread().getName());
         }
 
         Object params = requestBody.getParams();
+
+        Long userId = userValidationService.getUserIdByPublicId(publicId);
 
         TaskEntity task = taskMapper.toEntity(requestBody);
         task.setUserId(userId);

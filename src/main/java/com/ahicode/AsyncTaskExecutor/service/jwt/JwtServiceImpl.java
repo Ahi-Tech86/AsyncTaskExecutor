@@ -14,10 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.security.Key;
 import java.time.Instant;
-import java.util.Collections;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 
 @Slf4j
 @Service
@@ -36,17 +33,17 @@ public class JwtServiceImpl implements JwtService {
     }
 
     @Override
-    public Long extractUserIdFromAccessToken(String token) {
+    public String extractUserIdFromAccessToken(String token) {
         Claims claims = extractAllClaims(token, JwtTokenType.ACCESS);
 
-        return claims.get("id", Long.class);
+        return claims.get("id", String.class);
     }
 
     @Override
-    public Long extractUserIdFromRefreshToken(String token) {
+    public String extractUserIdFromRefreshToken(String token) {
         Claims claims = extractAllClaims(token, JwtTokenType.REFRESH);
 
-        return claims.get("id", Long.class);
+        return claims.get("id", String.class);
     }
 
     @Override
@@ -85,13 +82,13 @@ public class JwtServiceImpl implements JwtService {
     }
 
     @Override
-    public String generateAccessToken(Long userId, String email) {
-        return generateToken(userId, email, JwtTokenType.ACCESS);
+    public String generateAccessToken(String userUuid, String email) {
+        return generateToken(userUuid, email, JwtTokenType.ACCESS);
     }
 
     @Override
-    public String generateRefreshToken(Long userId, String email) {
-        return generateToken(userId, email, JwtTokenType.REFRESH);
+    public String generateRefreshToken(String userUuid, String email) {
+        return generateToken(userUuid, email, JwtTokenType.REFRESH);
     }
 
     private Key resolveSignKey(JwtTokenType tokenType) {
@@ -140,12 +137,12 @@ public class JwtServiceImpl implements JwtService {
     private Authentication authenticatedValidation(String token) {
         Claims claims = extractAllClaims(token, JwtTokenType.ACCESS);
 
-        String email = claims.getSubject();
+        UUID uuid = UUID.fromString(claims.get("id", String.class));
 
-        return new UsernamePasswordAuthenticationToken(email, null, Collections.emptyList());
+        return new UsernamePasswordAuthenticationToken(uuid, null, Collections.emptyList());
     }
 
-    private String generateToken(Long userId, String email, JwtTokenType tokenType) {
+    private String generateToken(String uuid, String email, JwtTokenType tokenType) {
         Key signKey = resolveSignKey(tokenType);
         Long expirationTime = resolveExpirationTime(tokenType);
 
@@ -153,7 +150,7 @@ public class JwtServiceImpl implements JwtService {
         long currentTimeMillis = currentTime.toEpochMilli();
 
         Map<String, Object> claims = new HashMap<>();
-        claims.put("id", userId);
+        claims.put("id", uuid);
 
         return Jwts.builder()
                 .setClaims(claims)

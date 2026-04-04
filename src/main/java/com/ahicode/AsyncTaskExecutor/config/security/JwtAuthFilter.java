@@ -107,7 +107,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     }
 
     private String generateNewAccessToken(String refreshToken) {
-        Long userId = jwtService.extractUserIdFromRefreshToken(refreshToken);
+        String userId = jwtService.extractUserIdFromRefreshToken(refreshToken);
         String email = jwtService.extractEmailFromRefreshToken(refreshToken);
         String newAccessToken = jwtService.generateAccessToken(userId, email);
         log.info("Generated new access token for user {}", email);

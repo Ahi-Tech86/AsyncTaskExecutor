@@ -21,6 +21,7 @@ import java.security.Key;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.Date;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -68,22 +69,23 @@ public class JwtServiceImplTest {
     class RefreshTokenTests {
 
         private final Long userId = 1L;
+        private final UUID userUuid = UUID.randomUUID();
         private final String email = "test@mail.com";
 
         @Test
         void generateRefreshToken_shouldCreateValidToken() {
-            String token = jwtService.generateRefreshToken(userId, email);
+            String token = jwtService.generateRefreshToken(userUuid.toString(), email);
 
-            Long extractedId = jwtService.extractUserIdFromRefreshToken(token);
+            String extractedId = jwtService.extractUserIdFromRefreshToken(token);
             String extractedEmail = jwtService.extractEmailFromRefreshToken(token);
             assertThat(token).isNotNull();
-            assertThat(extractedId).isEqualTo(userId);
+            assertThat(extractedId).isEqualTo(userUuid.toString());
             assertThat(extractedEmail).isEqualTo(email);
         }
 
         @Test
         void extractEmailFromRefreshToken_shouldReturnEmail() {
-            String token = jwtService.generateRefreshToken(userId, email);
+            String token = jwtService.generateRefreshToken(userId.toString(), email);
 
             String expectingEmail = jwtService.extractEmailFromRefreshToken(token);
 
@@ -99,12 +101,12 @@ public class JwtServiceImplTest {
 
         @Test
         void extractUserIdFromRefreshToken_shouldReturnUserId() {
-            String token = jwtService.generateRefreshToken(userId, email);
+            String token = jwtService.generateRefreshToken(userUuid.toString(), email);
 
-            Long expectingUserId = jwtService.extractUserIdFromRefreshToken(token);
+            String expectingUserId = jwtService.extractUserIdFromRefreshToken(token);
 
             assertThat(expectingUserId).isNotNull();
-            assertThat(expectingUserId).isEqualTo(userId);
+            assertThat(expectingUserId).isEqualTo(userUuid.toString());
         }
 
         @Test
@@ -115,7 +117,7 @@ public class JwtServiceImplTest {
 
         @Test
         void isRefreshTokenValid_shouldReturnTrue() {
-            String token = jwtService.generateRefreshToken(userId, email);
+            String token = jwtService.generateRefreshToken(userId.toString(), email);
 
             boolean isTokenValid = jwtService.isRefreshTokenValid(token);
 
@@ -131,7 +133,7 @@ public class JwtServiceImplTest {
 
         @Test
         void isRefreshTokenExpired_shouldReturnFalseWhenTokenIsNotExpired() {
-            String token = jwtService.generateRefreshToken(userId, email);
+            String token = jwtService.generateRefreshToken(userId.toString(), email);
 
             boolean isTokenExpired = jwtService.isRefreshTokenExpired(token);
 
@@ -160,29 +162,29 @@ public class JwtServiceImplTest {
     @Nested
     class AccessTokenTests {
 
-        private final Long userId = 1L;
+        private final UUID userId = UUID.randomUUID();
         private final String email = "test@mail.com";
 
         @Test
         void generateAccessToken_shouldCreateValidToken() {
-            String token = jwtService.generateAccessToken(userId, email);
+            String token = jwtService.generateAccessToken(userId.toString(), email);
 
-            Long extractedId = jwtService.extractUserIdFromAccessToken(token);
+            String extractedId = jwtService.extractUserIdFromAccessToken(token);
             String extractedEmail = jwtService.extractEmailFromAccessToken(token);
             assertThat(token).isNotNull();
-            assertThat(extractedId).isEqualTo(userId);
+            assertThat(extractedId).isEqualTo(userId.toString());
             assertThat(extractedEmail).isEqualTo(email);
         }
 
         @Test
         void authenticateAccessToken_shouldReturnAuthentication() {
-            String token = jwtService.generateAccessToken(userId, email);
+            String token = jwtService.generateAccessToken(userId.toString(), email);
 
             Authentication auth = jwtService.authenticateAccessToken(token);
 
             assertThat(auth).isNotNull();
             assertThat(auth).isInstanceOf(UsernamePasswordAuthenticationToken.class);
-            assertThat(auth.getPrincipal()).isEqualTo(email);
+            assertThat(auth.getPrincipal()).isEqualTo(userId);
             assertThat(auth.getCredentials()).isNull();
             assertThat(auth.getAuthorities()).isEqualTo(Collections.emptyList());
         }
@@ -201,7 +203,7 @@ public class JwtServiceImplTest {
 
         @Test
         void extractEmailFromAccessToken_shouldReturnEmail() {
-            String token = jwtService.generateAccessToken(userId, email);
+            String token = jwtService.generateAccessToken(userId.toString(), email);
 
             String expectingEmail = jwtService.extractEmailFromAccessToken(token);
 
@@ -217,12 +219,12 @@ public class JwtServiceImplTest {
 
         @Test
         void extractUserIdFromAccessToken_shouldReturnUserId() {
-            String token = jwtService.generateAccessToken(userId, email);
+            String token = jwtService.generateAccessToken(userId.toString(), email);
 
-            Long expectingUserId = jwtService.extractUserIdFromAccessToken(token);
+            String expectingUserId = jwtService.extractUserIdFromAccessToken(token);
 
             assertThat(expectingUserId).isNotNull();
-            assertThat(expectingUserId).isEqualTo(userId);
+            assertThat(expectingUserId).isEqualTo(userId.toString());
         }
 
         @Test
@@ -233,7 +235,7 @@ public class JwtServiceImplTest {
 
         @Test
         void isAccessTokenValid_shouldReturnTrue() {
-            String token = jwtService.generateAccessToken(userId, email);
+            String token = jwtService.generateAccessToken(userId.toString(), email);
 
             boolean isTokenValid = jwtService.isAccessTokenValid(token);
 
@@ -251,7 +253,7 @@ public class JwtServiceImplTest {
 
         @Test
         void isAccessTokenExpired_shouldReturnFalseWhenTokenIsNotExpired() {
-            String token = jwtService.generateAccessToken(userId, email);
+            String token = jwtService.generateAccessToken(userId.toString(), email);
 
             boolean isTokenExpired = jwtService.isAccessTokenExpired(token);
 

@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Function;
 
 @Slf4j
@@ -28,6 +29,17 @@ public class UserValidationService {
                     );
                 }
         );
+    }
+
+    public Long getUserIdByPublicId(UUID publicId) {
+        return repository.findIdByPublicId(publicId)
+                .orElseThrow(() -> {
+                    log.warn("User with publicId {} not found", publicId);
+                    return new AppException(
+                            "User not found",
+                            HttpStatus.NOT_FOUND
+                    );
+                });
     }
 
     public void isEmailUnique(String email) {

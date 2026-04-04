@@ -8,24 +8,26 @@ import com.ahicode.AsyncTaskExecutor.service.task.TaskService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/tasks")
 public class TaskController {
 
-    private final CookieService cookieService;
     private final TaskService taskService;
-    private final JwtService jwtService;
 
     @PostMapping
     public ResponseEntity<TaskResponse<?>> createTask(HttpServletRequest request, @RequestBody TaskRequest<?> taskRequest) {
-        Long userId = jwtService.extractUserIdFromAccessToken(
-                cookieService.extractTokenFromCookie(request, "accessToken")
-        );
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        UUID userId = (UUID) authentication.getPrincipal();
+
         return ResponseEntity.ok(taskService.createTask(userId, taskRequest));
     }
 
