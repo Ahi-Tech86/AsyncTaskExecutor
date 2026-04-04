@@ -21,6 +21,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -53,7 +54,7 @@ public class AuthControllerTest {
     class RegisterTests {
         @Test
         void register_ShouldReturnUser_whenRequestIsValid() throws Exception {
-            UserResponse response = new UserResponse("test@mail.com", "nick", LocalDateTime.now());
+            UserResponse response = new UserResponse(UUID.randomUUID().toString(), "test@mail.com", "nick", LocalDateTime.now());
 
             when(authService.register(any(RegisterRequest.class))).thenReturn(response);
 
@@ -93,7 +94,7 @@ public class AuthControllerTest {
     class LoginTests {
         @Test
         void login_ShouldReturnUser_whenLoginOperationSuccessful() throws Exception {
-            UserResponse userResponse = new UserResponse("example@mail.com", "nick", LocalDateTime.now());
+            UserResponse userResponse = new UserResponse(UUID.randomUUID().toString(), "example@mail.com", "nick", LocalDateTime.now());
             AuthResponse response = new AuthResponse(userResponse, "accessToken", "refreshToken");
             Cookie accessTokenCookie = new Cookie("accessToken", "just-random-cookie-value");
             Cookie refreshTokenCookie = new Cookie("refreshToken", "just-random-cookie-value");

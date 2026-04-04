@@ -14,6 +14,7 @@ public interface UserMapper {
     @Mapping(target = "password", ignore = true)
     UserEntity toEntity(RegisterRequest request);
 
+    @Mapping(target = "uuid", source = "publicId")
     UserResponse toDto(UserEntity entity);
 
     AuthResponse toAuthResponse(UserResponse userResponse, String accessToken, String refreshToken);

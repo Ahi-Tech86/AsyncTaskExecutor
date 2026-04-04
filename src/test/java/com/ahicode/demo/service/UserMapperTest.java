@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -31,6 +32,7 @@ public class UserMapperTest {
         assertThat(expectedUser.getPassword()).isNull();
         assertThat(expectedUser.getId()).isNull();
         assertThat(expectedUser.getCreateAt()).isNull();
+        assertThat(expectedUser.getPublicId()).isNull();
     }
 
     @Test
@@ -38,9 +40,10 @@ public class UserMapperTest {
         String email = "test@mail.com";
         String nickname = "testNickname";
         LocalDateTime createAt = LocalDateTime.of(2007, 7, 7, 7, 7);
+        UUID uuid = UUID.randomUUID();
         UserEntity entity = new UserEntity(
                 1L, email, nickname,
-                "testPassword", createAt
+                "testPassword", createAt, uuid
         );
 
         UserResponse expectedDto = userMapper.toDto(entity);
@@ -49,11 +52,13 @@ public class UserMapperTest {
         assertThat(expectedDto.email()).isEqualTo(email);
         assertThat(expectedDto.nickname()).isEqualTo(nickname);
         assertThat(expectedDto.createAt()).isEqualTo(createAt);
+        assertThat(expectedDto.uuid()).isEqualTo(uuid.toString());
     }
 
     @Test
     void toAuthResponse_shouldCreateResponseWithTokensAndUserDto() {
         UserResponse dto = new UserResponse(
+                UUID.randomUUID().toString(),
                 "test@mail.com",
                 "nickname",
                 LocalDateTime.of(2007, 7, 7, 6, 5)

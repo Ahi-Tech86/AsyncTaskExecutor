@@ -12,6 +12,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -28,7 +29,7 @@ public class UserValidationServiceTest {
     void isUserExistsByEmail_ShouldReturnExistentUser() {
         String email = "test@mail.com";
         UserEntity expectedUser = new UserEntity(
-                1L, email, "nickname", "fdaidasf", LocalDateTime.now()
+                1L, email, "nickname", "fdaidasf", LocalDateTime.now(), UUID.randomUUID()
         );
         when(repository.findByEmail(email)).thenReturn(Optional.of(expectedUser));
 
@@ -69,7 +70,7 @@ public class UserValidationServiceTest {
     void isEmailUnique_ShouldThrowExceptionWhenEmailAlreadyExists() {
         String email = "existing@mail.com";
         UserEntity existentUser = new UserEntity(
-                1L, email, "nickname", "fadfa", LocalDateTime.now()
+                1L, email, "nickname", "fadfa", LocalDateTime.now(), UUID.randomUUID()
         );
         when(repository.findByEmail(email)).thenReturn(Optional.of(existentUser));
 
@@ -95,7 +96,7 @@ public class UserValidationServiceTest {
     void isNicknameUnique_ShouldThrowExceptionWhenNicknameAlreadyExists() {
         String nickname = "existing nickname";
         UserEntity existentUser = new UserEntity(
-                1L, "existing@mail.com", nickname, "fadfa", LocalDateTime.now()
+                1L, "existing@mail.com", nickname, "fadfa", LocalDateTime.now(), UUID.randomUUID()
         );
         when(repository.findByNickname(nickname)).thenReturn(Optional.of(existentUser));
 

@@ -15,6 +15,7 @@ import org.springframework.test.context.ContextConfiguration;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -38,9 +39,10 @@ public class UserRepositoryTest {
         String nickname = "testNickname";
         String password = "password";
         LocalDateTime createAt = LocalDateTime.of(2005, 5, 5, 5, 5);
+        UUID uuid = UUID.randomUUID();
 
         user = new UserEntity(
-                null, email, nickname, password, createAt
+                null, email, nickname, password, createAt, uuid
         );
     }
 
