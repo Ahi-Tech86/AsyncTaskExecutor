@@ -29,7 +29,7 @@ public class UserValidationServiceTest {
     void isUserExistsByEmail_ShouldReturnExistentUser() {
         String email = "test@mail.com";
         UserEntity expectedUser = new UserEntity(
-                1L, email, "nickname", "fdaidasf", LocalDateTime.now(), UUID.randomUUID()
+                1L, email, "nickname", "password", LocalDateTime.now(), UUID.randomUUID()
         );
         when(repository.findByEmail(email)).thenReturn(Optional.of(expectedUser));
 
@@ -56,6 +56,26 @@ public class UserValidationServiceTest {
     }
 
     @Test
+    void getUserIdByPublicId_ShouldReturnUserIdWhenUserExists() {
+        Long userId = 1L;
+        UUID uuid = UUID.randomUUID();
+        when(repository.findIdByPublicId(uuid)).thenReturn(Optional.of(userId));
+
+        Long expectedUserId = service.getUserIdByPublicId(uuid);
+
+        assertThat(expectedUserId).isEqualTo(userId);
+    }
+
+    @Test
+    void getUserIdByPublicId_ShouldThrowExceptionWhenUserDoesNotExists() {
+        UUID uuid = UUID.randomUUID();
+        when(repository.findIdByPublicId(uuid)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.getUserIdByPublicId(uuid))
+                .isInstanceOf(AppException.class);
+    }
+
+    @Test
     void isEmailUnique_ShouldPassWhenEmailIsUnique() {
         String email = "unique@mail.com";
         when(repository.findByEmail(email)).thenReturn(Optional.empty());
@@ -70,7 +90,7 @@ public class UserValidationServiceTest {
     void isEmailUnique_ShouldThrowExceptionWhenEmailAlreadyExists() {
         String email = "existing@mail.com";
         UserEntity existentUser = new UserEntity(
-                1L, email, "nickname", "fadfa", LocalDateTime.now(), UUID.randomUUID()
+                1L, email, "nickname", "password", LocalDateTime.now(), UUID.randomUUID()
         );
         when(repository.findByEmail(email)).thenReturn(Optional.of(existentUser));
 
@@ -96,7 +116,7 @@ public class UserValidationServiceTest {
     void isNicknameUnique_ShouldThrowExceptionWhenNicknameAlreadyExists() {
         String nickname = "existing nickname";
         UserEntity existentUser = new UserEntity(
-                1L, "existing@mail.com", nickname, "fadfa", LocalDateTime.now(), UUID.randomUUID()
+                1L, "existing@mail.com", nickname, "password", LocalDateTime.now(), UUID.randomUUID()
         );
         when(repository.findByNickname(nickname)).thenReturn(Optional.of(existentUser));
 

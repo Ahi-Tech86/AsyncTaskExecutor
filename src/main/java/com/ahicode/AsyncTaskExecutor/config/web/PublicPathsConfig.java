@@ -14,8 +14,8 @@ public class PublicPathsConfig {
     public PublicPathsConfig() {
         this.allowedPaths = List.of(
                 "/api/auth/register",
-                "/api/auth/activate",
-                "/api/auth/login"
+                "/api/auth/login",
+                "/api/auth/refresh"
         );
     }
 }

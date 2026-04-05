@@ -6,6 +6,7 @@ import com.ahicode.AsyncTaskExecutor.model.dtos.RegisterRequest;
 import com.ahicode.AsyncTaskExecutor.model.dtos.UserResponse;
 import com.ahicode.AsyncTaskExecutor.service.auth.AuthService;
 import com.ahicode.AsyncTaskExecutor.service.cookie.CookieService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -40,9 +41,10 @@ public class AuthController {
         return ResponseEntity.ok(authResponse.userResponse());
     }
 
-    @GetMapping("/refresh")
-    public String refreshToken() {
-        return "refresh";
+    @PostMapping("/refresh")
+    public ResponseEntity<Void> refreshAccessToken(HttpServletRequest request, HttpServletResponse response) {
+        authService.refreshAccessToken(request, response);
+        return ResponseEntity.ok().build();
     }
 
     @PostMapping("/logout")

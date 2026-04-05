@@ -1,6 +1,5 @@
 package com.ahicode.demo.service;
 
-import com.ahicode.AsyncTaskExecutor.service.cookie.CookieService;
 import com.ahicode.AsyncTaskExecutor.service.cookie.CookieServiceImpl;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;

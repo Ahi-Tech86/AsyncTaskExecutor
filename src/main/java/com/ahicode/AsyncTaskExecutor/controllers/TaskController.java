@@ -2,8 +2,6 @@ package com.ahicode.AsyncTaskExecutor.controllers;
 
 import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.response.TaskResponse;
 import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.request.TaskRequest;
-import com.ahicode.AsyncTaskExecutor.service.cookie.CookieService;
-import com.ahicode.AsyncTaskExecutor.service.jwt.JwtService;
 import com.ahicode.AsyncTaskExecutor.service.task.TaskService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
