@@ -5,6 +5,7 @@ import com.ahicode.AsyncTaskExecutor.model.entities.UserEntity;
 import com.ahicode.AsyncTaskExecutor.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -31,6 +32,7 @@ public class UserValidationService {
         );
     }
 
+    @Cacheable(value = "userPublicIdToId", key = "#publicId")
     public Long getUserIdByPublicId(UUID publicId) {
         return repository.findIdByPublicId(publicId)
                 .orElseThrow(() -> {
