@@ -6,10 +6,10 @@ import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.request.TaskRequest;
 import com.ahicode.AsyncTaskExecutor.model.entities.TaskEntity;
 import com.ahicode.AsyncTaskExecutor.model.enums.TaskStatus;
 import com.ahicode.AsyncTaskExecutor.model.enums.TaskType;
-import com.ahicode.AsyncTaskExecutor.repositories.TaskRepository;
 import com.ahicode.AsyncTaskExecutor.service.handlers.TaskHandler;
 import com.ahicode.AsyncTaskExecutor.service.mapper.TaskMapper;
 import com.ahicode.AsyncTaskExecutor.service.validation.UserValidationService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -21,23 +21,24 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class TaskServiceImpl implements TaskService {
 
     private final Map<TaskType, TaskHandler> handlerMap;
-    private final TaskRepository taskRepository;
+    private final TaskTransactionalService txService;
     private final UserValidationService userValidationService;
     private final Executor taskExecutor;
     private final TaskMapper taskMapper;
 
     public TaskServiceImpl(
-            TaskRepository repository, Executor executor, UserValidationService userValidationService,
-            TaskMapper taskMapper, List<TaskHandler> handlers
+            Executor executor, UserValidationService userValidationService,
+            TaskTransactionalService txService, TaskMapper taskMapper, List<TaskHandler> handlers
     ) {
         this.userValidationService = userValidationService;
-        this.taskRepository = repository;
         this.taskExecutor = executor;
         this.taskMapper = taskMapper;
+        this.txService = txService;
 
         this.handlerMap = handlers.stream().collect(Collectors.toMap(
                 TaskHandler::getTaskType, Function.identity()
@@ -52,7 +53,6 @@ public class TaskServiceImpl implements TaskService {
         }
 
         Object params = requestBody.getParams();
-
         Long userId = userValidationService.getUserIdByPublicId(publicId);
 
         TaskEntity task = taskMapper.toEntity(requestBody);
@@ -60,24 +60,17 @@ public class TaskServiceImpl implements TaskService {
         task.setCreateAt(LocalDateTime.now());
         task.setStatus(TaskStatus.PENDING);
 
+        TaskEntity savedTask = txService.saveAsPending(task);
+
         Runnable taskRunnable = handler.createRunnable(task.getTaskUuid(), params);
 
-        TaskEntity savedTask;
-
         try {
-            // try to execute task
-            // set to task PROCESSING status
-            // save task in db
             taskExecutor.execute(taskRunnable);
-            task.setStatus(TaskStatus.PROCESSING);
-            task.setStartTime(LocalDateTime.now());
-            savedTask = taskRepository.save(task);
-
+            txService.updateToProcessing(task.getTaskUuid());
         } catch (RejectedExecutionException e) {
-            // if queue in executor is full
-            // set to task PENDING status
-            // save task in db
-            savedTask = taskRepository.save(task);
+            log.warn("Task {} rejected, queue is full. Will retry later", task.getTaskUuid());
+        } catch (Exception e) {
+            log.error("Unexpected error while submitting task {}", task.getTaskUuid(), e);
         }
 
         return handler.createResponse(

@@ -7,6 +7,8 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigInteger;
 import java.util.*;
+import java.util.concurrent.Callable;
+import java.util.function.Function;
 
 @Slf4j
 @Service
@@ -20,39 +22,10 @@ public class TaskRunnableFactory {
             throw new TaskExecutionException("The N must be non-negative", Thread.currentThread().getName());
         }
 
-        return () -> {
-            long startTime = System.nanoTime();
-
-            log.info("Factorial task started: n = {}", n);
-            BigInteger result = BigInteger.ONE;
-
-            try {
-                for (long i = 2; i <= n; i++) {
-                    if (Thread.currentThread().isInterrupted()) {
-                        log.warn("Factorial task interrupted at i = {}", i);
-                        return;
-                    }
-
-                    result = result.multiply(BigInteger.valueOf(i));
-
-                    if (i % (n / 100 + 1) == 0) {
-                        log.debug("Factorial progress: {}%", (i * 100 / n));
-                    }
-                }
-
-                log.info("Factorial task completed. Result has {} digits", result.toString().length());
-            } catch (OutOfMemoryError e) {
-                log.error("Factorial OOM: result too large", e);
-            } catch (Exception e) {
-                log.error("Factorial task failed", e);
-            }
-
-            long endTime = System.nanoTime();
-            long duration = (endTime - startTime) / 1_000_000_000;
-            log.warn("Execution time: {} s", duration);
-
-            service.completeTask(taskUuid, String.format("%s! has %s digits", n, result.toString().length()));
-        };
+        return () -> executeTask(
+                taskUuid, "Factorial task: n = " + n, () -> computeFactorial(n),
+                result -> String.format("%s! has %s digits", n, result.toString().length())
+        );
     }
 
     public Runnable createFibonacciTaskRunnable(UUID taskUuid, long n) {
@@ -60,57 +33,67 @@ public class TaskRunnableFactory {
             throw new TaskExecutionException("The N must be non-negative", Thread.currentThread().getName());
         }
 
-        return () -> {
-            long startTime = System.nanoTime();
-
-            log.info("Fibonacci task started: n = {}", n);
-            BigInteger fib = null;
-            
-            try {
-                fib = fastDoublingFibonacci(n);
-                log.info("Fibonacci task completed. F({}) has {} digits.", n, fib.toString().length());
-            } catch (InterruptedException e) {
-                log.warn("Fibonacci task interrupted");
-                Thread.currentThread().interrupt();
-            } catch (Exception e) {
-                log.error("Fibonacci task failed", e);
-            }
-
-            long endTime = System.nanoTime();
-            long duration = (endTime - startTime) / 1_000_000_000;
-            log.warn("Execution time: {} s", duration);
-
-            service.completeTask(taskUuid, String.format("F(%s) has %s digits", n, fib.toString().length()));
-        };
+         return () -> executeTask(
+                taskUuid, "Fibonacci task: n = " + n, () -> computeFibonacci(n),
+                result -> String.format("F(%s) has %s digits", n, result.toString().length())
+        );
     }
 
     public Runnable createPrimeSieveTaskRunnable(UUID taskUuid, long limit) {
         if (limit < 2) {
             throw new TaskExecutionException("limit must be >= 2", Thread.currentThread().getName());
         }
-        return () -> {
-            long startTime = System.nanoTime();
 
-            log.info("Prime sieve task started: limit = {}", limit);
-            long count = 0;
-            
-            try {
-                count = segmentedSieve(limit);
-                log.info("Prime sieve task completed. Found {} primes up to {}.",
-                        count, limit);
-            } catch (InterruptedException e) {
-                log.warn("Prime sieve task interrupted");
-                Thread.currentThread().interrupt();
-            } catch (Exception e) {
-                log.error("Prime sieve task failed", e);
+        return () -> executeTask(
+                taskUuid, "Prime sieve task: limit = " + limit, () -> computePrimes(limit),
+                count -> String.format("Found %s primes up to %s", count, limit)
+        );
+    }
+
+    private <T> void executeTask(UUID taskUuid, String taskDescription, Callable<T> task, Function<T, String> resultFormatter) {
+        log.info("{} started", taskDescription);
+        long startTime = System.nanoTime();
+
+        try {
+            T result = task.call();
+            long duration = (System.nanoTime() - startTime) / 1_000_000_000;
+            log.info("Execution time: {} s", duration);
+            String message = resultFormatter.apply(result);
+            service.completeTask(taskUuid, message);
+            log.info("{} completed", taskDescription);
+        } catch (InterruptedException e) {
+            log.warn("{} interrupted", taskDescription);
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            log.error("{} failed", taskDescription, e);
+        }
+    }
+
+    private BigInteger computeFactorial(long n) throws InterruptedException {
+        if (n == 0 || n == 1) return BigInteger.ONE;
+
+        BigInteger result = BigInteger.ONE;
+
+        for (long i = 2; i <= n; i++) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new InterruptedException();
             }
+            result = result.multiply(BigInteger.valueOf(i));
+            if (i % (n / 100 + 1) == 0) {
+                log.debug("Factorial progress: {}%", (i * 100 / n));
+            }
+        }
 
-            long endTime = System.nanoTime();
-            long duration = (endTime - startTime) / 1_000_000_000;
-            log.warn("Execution time: {} s", duration);
+        log.info("Factorial result has {} digits", result.toString().length());
+        return result;
+    }
 
-            service.completeTask(taskUuid, String.format("Found %s primes up to %s", count, limit));
-        };
+    private BigInteger computeFibonacci(long n) throws InterruptedException {
+        return fastDoublingFibonacci(n);
+    }
+
+    private long computePrimes(long limit) throws InterruptedException {
+        return segmentedSieve(limit);
     }
 
     private BigInteger fastDoublingFibonacci(long n) throws InterruptedException {
@@ -177,10 +160,7 @@ public class TaskRunnableFactory {
 
             high = Math.min(low + segmentSize - 1, limit);
             boolean[] isPrimeSegment = new boolean[(int) (high - low + 1)];
-
-            for (int i = 0; i < isPrimeSegment.length; i++) {
-                isPrimeSegment[i] = true;
-            }
+            Arrays.fill(isPrimeSegment, true);
 
             for (int p : primesSmall) {
                 long start = Math.max((long) p * p, ((low + p - 1) / p) * p);

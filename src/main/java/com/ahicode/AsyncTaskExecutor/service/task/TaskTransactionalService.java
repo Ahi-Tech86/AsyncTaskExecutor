@@ -26,4 +26,18 @@ public class TaskTransactionalService {
         task.setResult(Map.of("result", resultDescription));
         repository.save(task);
     }
+
+    @Transactional
+    public void updateToProcessing(UUID uuid) {
+        TaskEntity task = repository.findByTaskUuid(uuid)
+                .orElseThrow(() -> new IllegalArgumentException("Task not found: " + uuid));
+        task.setStartTime(LocalDateTime.now());
+        task.setStatus(TaskStatus.PROCESSING);
+        repository.save(task);
+    }
+
+    @Transactional
+    public TaskEntity saveAsPending(TaskEntity task) {
+        return repository.save(task);
+    }
 }
