@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -39,5 +40,10 @@ public class TaskTransactionalService {
     @Transactional
     public TaskEntity saveAsPending(TaskEntity task) {
         return repository.save(task);
+    }
+
+    @Transactional
+    public void saveBatchTasks(List<TaskEntity> tasks) {
+        repository.saveAll(tasks);
     }
 }

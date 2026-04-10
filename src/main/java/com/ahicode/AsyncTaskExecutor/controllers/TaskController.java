@@ -31,7 +31,11 @@ public class TaskController {
 
     @PostMapping("/batch")
     public ResponseEntity<List<TaskResponse<?>>> createBatchTasks(@RequestBody List<TaskRequest<?>> tasksRequest) {
-        return ResponseEntity.ok(null);
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        UUID userId = (UUID) authentication.getPrincipal();
+
+        return ResponseEntity.ok(taskService.createBatchTasks(userId, tasksRequest));
     }
 
     @GetMapping("/{taskId}")

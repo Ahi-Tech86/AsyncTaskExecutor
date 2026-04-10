@@ -13,9 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Function;
@@ -46,14 +44,14 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
-    public TaskResponse<?> createTask(UUID publicId, TaskRequest<?> requestBody) {
+    public TaskResponse<?> createTask(UUID userUuid, TaskRequest<?> requestBody) {
         TaskHandler handler = handlerMap.get(requestBody.getType());
         if (handler == null) {
             throw new TaskExecutionException("Task type is not defined", Thread.currentThread().getName());
         }
 
         Object params = requestBody.getParams();
-        Long userId = userValidationService.getUserIdByPublicId(publicId);
+        Long userId = userValidationService.getUserIdByPublicId(userUuid);
 
         TaskEntity task = taskMapper.toEntity(requestBody);
         task.setUserId(userId);
@@ -80,5 +78,59 @@ public class TaskServiceImpl implements TaskService {
                 savedTask.getStatus(),
                 params
         );
+    }
+
+    @Override
+    public List<TaskResponse<?>> createBatchTasks(UUID userUuid, List<TaskRequest<?>> requests) {
+        Long userId = userValidationService.getUserIdByPublicId(userUuid);
+        LocalDateTime now = LocalDateTime.now();
+
+        for (TaskRequest<?> req : requests) {
+            if (!handlerMap.containsKey(req.getType())) {
+                throw new TaskExecutionException("Task type is not defined " + req.getType(), Thread.currentThread().getName());
+            }
+        }
+
+        List<TaskEntity> entities = new ArrayList<>(requests.size());
+        Map<UUID, Object> paramsMap = new HashMap<>();
+
+        for (TaskRequest<?> req : requests) {
+            TaskEntity task = taskMapper.toEntity(req);
+            task.setUserId(userId);
+            task.setCreateAt(now);
+            task.setStatus(TaskStatus.PENDING);
+
+            entities.add(task);
+            paramsMap.put(task.getTaskUuid(), req.getParams());
+        }
+
+        txService.saveBatchTasks(entities);
+
+        List<TaskResponse<?>> responses = new ArrayList<>(entities.size());
+
+        for (TaskEntity savedTask : entities) {
+            Runnable taskRunnable = handlerMap.get(savedTask.getType())
+                    .createRunnable(savedTask.getTaskUuid(), paramsMap.get(savedTask.getTaskUuid()));
+
+            try {
+                taskExecutor.execute(taskRunnable);
+                txService.updateToProcessing(savedTask.getTaskUuid());
+            } catch (RejectedExecutionException e) {
+                log.warn("Task {} rejected, queue is full.", savedTask.getTaskUuid());
+            } catch (Exception e) {
+                log.error("Failed to submit task {}", savedTask.getTaskUuid(), e);
+            }
+
+            TaskHandler handler = handlerMap.get(savedTask.getType());
+            responses.add(handler.createResponse(
+                    savedTask.getTaskUuid(),
+                    savedTask.getCreateAt(),
+                    savedTask.getStartTime(),
+                    savedTask.getStatus(),
+                    paramsMap.get(savedTask.getTaskUuid())
+            ));
+        }
+
+        return responses;
     }
 }
