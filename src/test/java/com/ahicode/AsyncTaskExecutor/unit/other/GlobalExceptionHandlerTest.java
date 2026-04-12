@@ -1,4 +1,4 @@
-package com.ahicode.demo.config;
+package com.ahicode.AsyncTaskExecutor.unit.other;
 
 import com.ahicode.AsyncTaskExecutor.config.exception.GlobalExceptionHandler;
 import com.ahicode.AsyncTaskExecutor.exception.AppException;

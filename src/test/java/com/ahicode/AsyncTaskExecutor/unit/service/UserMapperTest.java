@@ -1,4 +1,4 @@
-package com.ahicode.demo.service;
+package com.ahicode.AsyncTaskExecutor.unit.service;
 
 import com.ahicode.AsyncTaskExecutor.model.dtos.AuthResponse;
 import com.ahicode.AsyncTaskExecutor.model.dtos.RegisterRequest;

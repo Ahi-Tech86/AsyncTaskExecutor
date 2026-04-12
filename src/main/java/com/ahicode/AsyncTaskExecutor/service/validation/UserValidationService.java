@@ -69,7 +69,7 @@ public class UserValidationService {
                                 log.warn("Attempt to register with an existing {}: {}", varName, value);
                                 throw new AppException(
                                         String.format(errorMessage, value),
-                                        HttpStatus.BAD_REQUEST
+                                        HttpStatus.CONFLICT
                                 );
                         }
                 );
