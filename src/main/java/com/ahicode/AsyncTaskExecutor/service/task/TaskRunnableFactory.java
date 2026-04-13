@@ -63,9 +63,11 @@ public class TaskRunnableFactory {
             log.info("{} completed", taskDescription);
         } catch (InterruptedException e) {
             log.warn("{} interrupted", taskDescription);
+            service.updateToInterrupted(taskUuid);
             Thread.currentThread().interrupt();
         } catch (Exception e) {
             log.error("{} failed", taskDescription, e);
+            service.updateToFailed(taskUuid);
         }
     }
 

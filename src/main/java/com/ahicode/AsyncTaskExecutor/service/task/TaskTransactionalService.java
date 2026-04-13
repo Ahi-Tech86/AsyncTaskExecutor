@@ -40,6 +40,22 @@ public class TaskTransactionalService {
     }
 
     @Transactional
+    public void updateToInterrupted(UUID uuid) {
+        TaskEntity task = repository.findByTaskUuid(uuid)
+                .orElseThrow(() -> new IllegalArgumentException("Task not found: " + uuid));
+        task.setStatus(TaskStatus.INTERRUPTED);
+        repository.save(task);
+    }
+
+    @Transactional
+    public void updateToFailed(UUID uuid) {
+        TaskEntity task = repository.findByTaskUuid(uuid)
+                .orElseThrow(() -> new IllegalArgumentException("Task not found: " + uuid));
+        task.setStatus(TaskStatus.FAILED);
+        repository.save(task);
+    }
+
+    @Transactional
     public TaskEntity saveAsPending(TaskEntity task) {
         return repository.save(task);
     }
