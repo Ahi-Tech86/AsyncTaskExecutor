@@ -32,7 +32,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executor;
@@ -107,11 +106,12 @@ public class TaskServiceImplTest {
             doNothing().when(txService).updateToProcessing(taskUuid);
 
             TaskResponse<FactorialParams> expectedResponse = new FactorialTaskResponse(
-                    taskUuid, LocalDateTime.now(), LocalDateTime.now(), TaskStatus.PENDING, null, factorialParams
+                    taskUuid, LocalDateTime.now(), LocalDateTime.now(),
+                    LocalDateTime.now(), TaskStatus.PENDING, null, factorialParams
             );
 
             when(factorialTaskHandler.createResponse(
-                    eq(taskUuid), any(LocalDateTime.class), any(),
+                    eq(taskUuid), any(LocalDateTime.class), any(), any(),
                     any(TaskStatus.class), any(Object.class))).thenReturn((TaskResponse) expectedResponse);
 
             TaskResponse<?> actualResponse = service.createTask(userUuid, request);
@@ -129,6 +129,7 @@ public class TaskServiceImplTest {
             verify(factorialTaskHandler).createResponse(
                     eq(taskUuid),
                     any(LocalDateTime.class),
+                    any(),
                     any(),
                     eq(TaskStatus.PENDING),
                     eq(factorialParams)
@@ -196,11 +197,12 @@ public class TaskServiceImplTest {
             doThrow(new RejectedExecutionException()).when(taskExecutor).execute(any(Runnable.class));
 
             TaskResponse<FactorialParams> expectedResponse = new FactorialTaskResponse(
-                    taskUuid, LocalDateTime.now(), LocalDateTime.now(), TaskStatus.PENDING, null, factorialParams
+                    taskUuid, LocalDateTime.now(), LocalDateTime.now(),
+                    LocalDateTime.now(), TaskStatus.PENDING, null, factorialParams
             );
 
             when(factorialTaskHandler.createResponse(
-                    eq(taskUuid), any(LocalDateTime.class), any(),
+                    eq(taskUuid), any(LocalDateTime.class), any(), any(),
                     any(TaskStatus.class), any(Object.class))).thenReturn((TaskResponse) expectedResponse);
 
             TaskResponse<?> actualResponse = service.createTask(userUuid, request);
@@ -217,6 +219,7 @@ public class TaskServiceImplTest {
             verify(factorialTaskHandler).createResponse(
                     eq(taskUuid),
                     any(LocalDateTime.class),
+                    any(),
                     any(),
                     eq(TaskStatus.PENDING),
                     eq(factorialParams)
@@ -274,11 +277,11 @@ public class TaskServiceImplTest {
             TaskResponse<?> fibonacciResponse = mock(TaskResponse.class);
             TaskResponse<?> primeSieveResponse = mock(TaskResponse.class);
 
-            when(factorialTaskHandler.createResponse(any(UUID.class), any(), any(), any(), any()))
+            when(factorialTaskHandler.createResponse(any(UUID.class), any(), any(), any(), any(), any()))
                     .thenAnswer(inv -> factorialResponse);
-            when(fibonacciTaskHandler.createResponse(any(UUID.class), any(), any(), any(), any()))
+            when(fibonacciTaskHandler.createResponse(any(UUID.class), any(), any(), any(), any(), any()))
                     .thenAnswer(inv -> fibonacciResponse);
-            when(primeSieveTaskHandler.createResponse(any(UUID.class), any(), any(), any(), any()))
+            when(primeSieveTaskHandler.createResponse(any(UUID.class), any(), any(), any(), any(), any()))
                     .thenAnswer(inv -> primeSieveResponse);
 
             List<TaskResponse<?>> result = service.createBatchTasks(userUuid, requests);
@@ -315,9 +318,9 @@ public class TaskServiceImplTest {
             verify(txService).updateToProcessing(fibonacciTaskEntity.getTaskUuid());
             verify(txService).updateToProcessing(primeSieveTaskEntity.getTaskUuid());
 
-            verify(factorialTaskHandler).createResponse(eq(factorialTaskEntity.getTaskUuid()), any(), any(), any(), any());
-            verify(fibonacciTaskHandler).createResponse(eq(fibonacciTaskEntity.getTaskUuid()), any(), any(), any(), any());
-            verify(primeSieveTaskHandler).createResponse(eq(primeSieveTaskEntity.getTaskUuid()), any(), any(), any(), any());
+            verify(factorialTaskHandler).createResponse(eq(factorialTaskEntity.getTaskUuid()), any(), any(), any(), any(), any());
+            verify(fibonacciTaskHandler).createResponse(eq(fibonacciTaskEntity.getTaskUuid()), any(), any(), any(), any(), any());
+            verify(primeSieveTaskHandler).createResponse(eq(primeSieveTaskEntity.getTaskUuid()), any(), any(), any(), any(), any());
         }
 
         @Test
@@ -402,9 +405,9 @@ public class TaskServiceImplTest {
             TaskResponse<?> factorialResponse = mock(TaskResponse.class);
             TaskResponse<?> fibonacciResponse = mock(TaskResponse.class);
 
-            when(factorialTaskHandler.createResponse(any(UUID.class), any(), any(), any(), any()))
+            when(factorialTaskHandler.createResponse(any(UUID.class), any(), any(), any(), any(), any()))
                     .thenAnswer(inv -> factorialResponse);
-            when(fibonacciTaskHandler.createResponse(any(UUID.class), any(), any(), any(), any()))
+            when(fibonacciTaskHandler.createResponse(any(UUID.class), any(), any(), any(), any(), any()))
                     .thenAnswer(inv -> fibonacciResponse);
 
             doThrow(new RejectedExecutionException())
@@ -426,8 +429,8 @@ public class TaskServiceImplTest {
             verify(taskExecutor).execute(factorialTaskRunnable);
             verify(taskExecutor).execute(fibonacciTaskRunnable);
 
-            verify(factorialTaskHandler).createResponse(eq(factorialTaskEntity.getTaskUuid()), any(), any(), any(), any());
-            verify(fibonacciTaskHandler).createResponse(eq(fibonacciTaskEntity.getTaskUuid()), any(), any(), any(), any());
+            verify(factorialTaskHandler).createResponse(eq(factorialTaskEntity.getTaskUuid()), any(), any(), any(), any(), any());
+            verify(fibonacciTaskHandler).createResponse(eq(fibonacciTaskEntity.getTaskUuid()), any(), any(), any(), any(), any());
         }
     }
 }

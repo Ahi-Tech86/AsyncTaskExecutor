@@ -8,9 +8,13 @@ import java.util.Map;
 
 @Component
 public class ParamsConverter {
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private static final ObjectMapper objectMapper = new ObjectMapper();
 
     public Map<String, Object> toMap(Object params) {
         return objectMapper.convertValue(params, new TypeReference<Map<String, Object>>() {});
+    }
+
+    public static <T> T toParams(Map<String, Object> map, Class<T> targetClass) {
+        return objectMapper.convertValue(map, targetClass);
     }
 }

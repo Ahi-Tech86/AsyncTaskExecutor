@@ -22,6 +22,7 @@ public abstract class TaskResponse<P> {
     private final P params;
     private final LocalDateTime createAt;
     private final LocalDateTime startTime;
+    private final LocalDateTime completedAt;
     private final TaskStatus status;
     private final String result;
 
@@ -31,6 +32,7 @@ public abstract class TaskResponse<P> {
             @JsonProperty("params") P params,
             @JsonProperty("create_at") LocalDateTime createAt,
             @JsonProperty("start_time") LocalDateTime startTime,
+            @JsonProperty("completed_at") LocalDateTime completedAt,
             @JsonProperty("status") TaskStatus status,
             @JsonProperty("result") String result
     ) {
@@ -38,6 +40,7 @@ public abstract class TaskResponse<P> {
         this.params = params;
         this.createAt = createAt;
         this.startTime = startTime;
+        this.completedAt = completedAt;
         this.status = status;
         this.result = result;
     }

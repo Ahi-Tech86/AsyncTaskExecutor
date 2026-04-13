@@ -1,11 +1,13 @@
 package com.ahicode.AsyncTaskExecutor.service.task;
 
+import com.ahicode.AsyncTaskExecutor.exception.AppException;
 import com.ahicode.AsyncTaskExecutor.model.entities.TaskEntity;
 import com.ahicode.AsyncTaskExecutor.model.enums.TaskStatus;
 import com.ahicode.AsyncTaskExecutor.repositories.TaskRepository;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -45,5 +47,11 @@ public class TaskTransactionalService {
     @Transactional
     public void saveBatchTasks(List<TaskEntity> tasks) {
         repository.saveAll(tasks);
+    }
+
+    @Transactional(readOnly = true)
+    public TaskEntity findTaskByUuidAndUserId(UUID taskUuid, Long userId) {
+        return repository.findByTaskUuidAndUserId(taskUuid, userId)
+                .orElseThrow(() -> new AppException("Task not found", HttpStatus.NOT_FOUND));
     }
 }

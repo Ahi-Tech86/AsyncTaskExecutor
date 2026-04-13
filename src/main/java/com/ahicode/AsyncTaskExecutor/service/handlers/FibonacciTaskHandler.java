@@ -35,13 +35,16 @@ public class FibonacciTaskHandler implements TaskHandler {
     }
 
     @Override
-    public TaskResponse<?> createResponse(UUID id, LocalDateTime createAt, LocalDateTime startTime, TaskStatus status, Object params) {
+    public TaskResponse<?> createResponse(
+            UUID id, LocalDateTime createAt, LocalDateTime startTime,
+            LocalDateTime completedAt, TaskStatus status, Object params
+    ) {
         if (!(params instanceof FibonacciParams)) {
             throw new IllegalArgumentException("Expected FibonacciParams");
         }
 
         FibonacciParams p = (FibonacciParams) params;
 
-        return new FibonacciTaskResponse(id, createAt, startTime, status, null, p);
+        return new FibonacciTaskResponse(id, createAt, startTime, completedAt, status, null, p);
     }
 }

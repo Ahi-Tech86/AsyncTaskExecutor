@@ -35,13 +35,16 @@ public class FactorialTaskHandler implements TaskHandler {
     }
 
     @Override
-    public TaskResponse<?> createResponse(UUID id, LocalDateTime createAt, LocalDateTime startTime, TaskStatus status, Object params) {
+    public TaskResponse<?> createResponse(
+            UUID id, LocalDateTime createAt, LocalDateTime startTime,
+            LocalDateTime completedAt, TaskStatus status, Object params
+    ) {
         if (!(params instanceof FactorialParams)) {
             throw new IllegalArgumentException("Expected FactorialParams");
         }
 
         FactorialParams p = (FactorialParams) params;
 
-        return new FactorialTaskResponse(id, createAt, startTime, status, null, p);
+        return new FactorialTaskResponse(id, createAt, startTime, completedAt, status, null, p);
     }
 }

@@ -8,4 +8,5 @@ import java.util.UUID;
 
 public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
     Optional<TaskEntity> findByTaskUuid(UUID taskUuid);
+    Optional<TaskEntity> findByTaskUuidAndUserId(UUID taskUuid, Long userId);
 }

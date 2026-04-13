@@ -5,6 +5,7 @@ import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.request.TaskRequest;
 import com.ahicode.AsyncTaskExecutor.service.task.TaskService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -26,7 +27,7 @@ public class TaskController {
 
         UUID userId = (UUID) authentication.getPrincipal();
 
-        return ResponseEntity.ok(taskService.createTask(userId, taskRequest));
+        return ResponseEntity.status(HttpStatus.CREATED).body(taskService.createTask(userId, taskRequest));
     }
 
     @PostMapping("/batch")
@@ -35,12 +36,16 @@ public class TaskController {
 
         UUID userId = (UUID) authentication.getPrincipal();
 
-        return ResponseEntity.ok(taskService.createBatchTasks(userId, tasksRequest));
+        return ResponseEntity.status(HttpStatus.CREATED).body(taskService.createBatchTasks(userId, tasksRequest));
     }
 
     @GetMapping("/{taskId}")
-    public ResponseEntity<TaskResponse<?>> getTaskById(@PathVariable Long taskId) {
-        return ResponseEntity.ok(null);
+    public ResponseEntity<TaskResponse<?>> getTaskById(@PathVariable String taskId) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        UUID userId = (UUID) authentication.getPrincipal();
+
+        return ResponseEntity.ok(taskService.getTaskById(userId, UUID.fromString(taskId)));
     }
 
     @GetMapping()

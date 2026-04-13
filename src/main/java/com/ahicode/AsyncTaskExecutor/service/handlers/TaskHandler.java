@@ -13,6 +13,7 @@ public interface TaskHandler {
     Runnable createRunnable(UUID taskUuid, Object params);
 
     TaskResponse<?> createResponse(
-            UUID uuid, LocalDateTime createAt, LocalDateTime startTime, TaskStatus status, Object params
+            UUID uuid, LocalDateTime createAt, LocalDateTime startTime,
+            LocalDateTime completedAt, TaskStatus status, Object params
     );
 }

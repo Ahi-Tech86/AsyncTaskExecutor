@@ -9,4 +9,5 @@ import java.util.UUID;
 public interface TaskService {
     TaskResponse<?> createTask(UUID userId, TaskRequest<?> requestBody);
     List<TaskResponse<?>> createBatchTasks(UUID userId, List<TaskRequest<?>> requests);
+    TaskResponse<?> getTaskById(UUID userId, UUID taskUuid);
 }

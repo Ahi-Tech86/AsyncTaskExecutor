@@ -25,15 +25,15 @@ public class TaskServiceImpl implements TaskService {
 
     private final Map<TaskType, TaskHandler> handlerMap;
     private final TaskTransactionalService txService;
-    private final UserValidationService userValidationService;
+    private final UserValidationService validationService;
     private final Executor taskExecutor;
     private final TaskMapper taskMapper;
 
     public TaskServiceImpl(
-            Executor executor, UserValidationService userValidationService,
+            Executor executor, UserValidationService validationService,
             TaskTransactionalService txService, TaskMapper taskMapper, List<TaskHandler> handlers
     ) {
-        this.userValidationService = userValidationService;
+        this.validationService = validationService;
         this.taskExecutor = executor;
         this.taskMapper = taskMapper;
         this.txService = txService;
@@ -51,7 +51,7 @@ public class TaskServiceImpl implements TaskService {
         }
 
         Object params = requestBody.getParams();
-        Long userId = userValidationService.getUserIdByPublicId(userUuid);
+        Long userId = validationService.getUserIdByPublicId(userUuid);
 
         TaskEntity task = taskMapper.toEntity(requestBody);
         task.setUserId(userId);
@@ -75,6 +75,7 @@ public class TaskServiceImpl implements TaskService {
                 savedTask.getTaskUuid(),
                 savedTask.getCreateAt(),
                 savedTask.getStartTime(),
+                savedTask.getCompletedAt(),
                 savedTask.getStatus(),
                 params
         );
@@ -82,7 +83,7 @@ public class TaskServiceImpl implements TaskService {
 
     @Override
     public List<TaskResponse<?>> createBatchTasks(UUID userUuid, List<TaskRequest<?>> requests) {
-        Long userId = userValidationService.getUserIdByPublicId(userUuid);
+        Long userId = validationService.getUserIdByPublicId(userUuid);
         LocalDateTime now = LocalDateTime.now();
 
         for (TaskRequest<?> req : requests) {
@@ -126,11 +127,21 @@ public class TaskServiceImpl implements TaskService {
                     savedTask.getTaskUuid(),
                     savedTask.getCreateAt(),
                     savedTask.getStartTime(),
+                    savedTask.getCompletedAt(),
                     savedTask.getStatus(),
                     paramsMap.get(savedTask.getTaskUuid())
             ));
         }
 
         return responses;
+    }
+
+    @Override
+    public TaskResponse<?> getTaskById(UUID userUuid, UUID taskUuid) {
+        Long userId = validationService.getUserIdByPublicId(userUuid);
+
+        TaskEntity task = txService.findTaskByUuidAndUserId(taskUuid, userId);
+
+        return taskMapper.toResponse(task);
     }
 }
