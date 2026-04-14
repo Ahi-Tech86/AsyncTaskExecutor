@@ -73,4 +73,5 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
     jvmArgs "-XX:+EnableDynamicAgentLoading"
+    jvmArgs "-Xlint:unchecked for details"
 }

@@ -6,8 +6,10 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import lombok.Getter;
+import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
 
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
@@ -20,27 +22,21 @@ import java.util.UUID;
 public abstract class TaskResponse<P> {
     private final UUID id;
     private final P params;
-    private final LocalDateTime createAt;
-    private final LocalDateTime startTime;
-    private final LocalDateTime completedAt;
+    private final Map<String, Object> timestamps;
     private final TaskStatus status;
-    private final String result;
+    private final Map<String, Object> result;
 
     @JsonCreator
     public TaskResponse(
             @JsonProperty("id") UUID id,
             @JsonProperty("params") P params,
-            @JsonProperty("create_at") LocalDateTime createAt,
-            @JsonProperty("start_time") LocalDateTime startTime,
-            @JsonProperty("completed_at") LocalDateTime completedAt,
+            @JsonProperty("timestamps") Map<String, Object> timestamps,
             @JsonProperty("status") TaskStatus status,
-            @JsonProperty("result") String result
+            @JsonProperty("result") Map<String, Object> result
     ) {
         this.id = id;
         this.params = params;
-        this.createAt = createAt;
-        this.startTime = startTime;
-        this.completedAt = completedAt;
+        this.timestamps = timestamps;
         this.status = status;
         this.result = result;
     }

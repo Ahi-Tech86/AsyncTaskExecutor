@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
 
 @Component
@@ -45,6 +46,8 @@ public class FactorialTaskHandler implements TaskHandler {
 
         FactorialParams p = (FactorialParams) params;
 
-        return new FactorialTaskResponse(id, createAt, startTime, completedAt, status, null, p);
+        Map<String, Object> timestampMap = Map.of("create_at", createAt, "start_time", startTime, "completed_at", completedAt);
+
+        return new FactorialTaskResponse(id, p, timestampMap, status, null);
     }
 }

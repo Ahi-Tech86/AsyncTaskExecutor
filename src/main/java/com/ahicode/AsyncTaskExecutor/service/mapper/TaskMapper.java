@@ -34,24 +34,30 @@ public interface TaskMapper {
         LocalDateTime completedAt = entity.getCompletedAt();
 
         Map<String, Object> paramsMap = (Map<String, Object>) params;
+        Map<String, Object> resultMap = (Map<String, Object>) result;
+        Map<String, Object> timestampsMap = Map.of(
+                "create_at", createAt,
+                "start_time", startTime,
+                "completed_at", completedAt
+        );
 
         if (entity.getType() == TaskType.FACTORIAL) {
             FactorialParams factorialParams = ParamsConverter.toParams(paramsMap, FactorialParams.class);
 
             return new FactorialTaskResponse(
-                    taskUuid, createAt, startTime, completedAt, status, result.toString(), factorialParams
+                    taskUuid, factorialParams, timestampsMap, status, resultMap
             );
         } else if (entity.getType() == TaskType.FIBONACCI) {
             FibonacciParams fibonacciParams = ParamsConverter.toParams(paramsMap, FibonacciParams.class);
 
             return new FibonacciTaskResponse(
-                    taskUuid, createAt, startTime, completedAt, status, result.toString(), fibonacciParams
+                    taskUuid, fibonacciParams, timestampsMap, status, resultMap
             );
         } else {
             PrimeSieveParams primeParams = ParamsConverter.toParams(paramsMap, PrimeSieveParams.class);
 
             return new PrimeSieveTaskResponse(
-                    taskUuid, createAt, startTime, completedAt, status, result.toString(), primeParams
+                    taskUuid, primeParams, timestampsMap, status, resultMap
             );
         }
     }
@@ -69,9 +75,8 @@ public interface TaskMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "params", ignore = true)
-    @Mapping(target = "createAt", ignore = true)
-    @Mapping(target = "startTime", ignore = true)
     @Mapping(target = "status", ignore = true)
     @Mapping(target = "result", ignore = true)
+    @Mapping(target = "timestamps", ignore = true)
     TaskResponse<?> toResponse(TaskEntity entity);
 }

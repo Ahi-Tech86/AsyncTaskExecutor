@@ -33,6 +33,7 @@ import org.springframework.http.HttpStatus;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
@@ -105,9 +106,14 @@ public class TaskServiceImplTest {
             doNothing().when(taskExecutor).execute(any(Runnable.class));
             doNothing().when(txService).updateToProcessing(taskUuid);
 
+            Map<String, Object> timestampsMap = Map.of(
+                    "create_at", LocalDateTime.now(),
+                    "start_time", LocalDateTime.now(),
+                    "completed_at", LocalDateTime.now()
+            );
+
             TaskResponse<FactorialParams> expectedResponse = new FactorialTaskResponse(
-                    taskUuid, LocalDateTime.now(), LocalDateTime.now(),
-                    LocalDateTime.now(), TaskStatus.PENDING, null, factorialParams
+                    taskUuid, factorialParams, timestampsMap, TaskStatus.PENDING, null
             );
 
             when(factorialTaskHandler.createResponse(
@@ -196,9 +202,14 @@ public class TaskServiceImplTest {
 
             doThrow(new RejectedExecutionException()).when(taskExecutor).execute(any(Runnable.class));
 
+            Map<String, Object> timestampsMap = Map.of(
+                    "create_at", LocalDateTime.now(),
+                    "start_time", LocalDateTime.now(),
+                    "completed_at", LocalDateTime.now()
+            );
+
             TaskResponse<FactorialParams> expectedResponse = new FactorialTaskResponse(
-                    taskUuid, LocalDateTime.now(), LocalDateTime.now(),
-                    LocalDateTime.now(), TaskStatus.PENDING, null, factorialParams
+                    taskUuid, factorialParams, timestampsMap, TaskStatus.PENDING, null
             );
 
             when(factorialTaskHandler.createResponse(

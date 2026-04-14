@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
 
 @Component
@@ -45,6 +46,12 @@ public class PrimeSieveTaskHandler implements TaskHandler {
 
         PrimeSieveParams p = (PrimeSieveParams) params;
 
-        return new PrimeSieveTaskResponse(id, createAt, startTime, completedAt, status, null, p);
+        Map<String, Object> timestampsMap = Map.of(
+                "create_at", createAt,
+                "start_time", startTime,
+                "completed_at", completedAt
+        );
+
+        return new PrimeSieveTaskResponse(id, p, timestampsMap, status, null);
     }
 }

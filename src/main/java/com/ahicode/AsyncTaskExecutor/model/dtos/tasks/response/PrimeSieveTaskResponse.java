@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
 
 public class PrimeSieveTaskResponse extends TaskResponse<PrimeSieveParams> {
@@ -13,13 +14,11 @@ public class PrimeSieveTaskResponse extends TaskResponse<PrimeSieveParams> {
     @JsonCreator
     public PrimeSieveTaskResponse(
             @JsonProperty("id") UUID id,
-            @JsonProperty("create_at") LocalDateTime createAt,
-            @JsonProperty("startTime") LocalDateTime startTime,
-            @JsonProperty("completed_at") LocalDateTime completedAt,
+            @JsonProperty("params") PrimeSieveParams params,
+            @JsonProperty("timestamps") Map<String, Object> timestamps,
             @JsonProperty("status") TaskStatus status,
-            @JsonProperty("result") String result,
-            @JsonProperty("params") PrimeSieveParams params
+            @JsonProperty("result") Map<String, Object> result
     ) {
-        super(id, params, createAt, startTime, completedAt, status, result);
+        super(id, params, timestamps, status, result);
     }
 }

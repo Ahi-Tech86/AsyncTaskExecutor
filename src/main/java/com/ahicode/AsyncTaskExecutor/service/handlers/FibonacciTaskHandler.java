@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.UUID;
 
 @Component
@@ -45,6 +46,12 @@ public class FibonacciTaskHandler implements TaskHandler {
 
         FibonacciParams p = (FibonacciParams) params;
 
-        return new FibonacciTaskResponse(id, createAt, startTime, completedAt, status, null, p);
+        Map<String, Object> timestampsMap = Map.of(
+                "create_at", createAt,
+                "start_time", startTime,
+                "completed_at", completedAt
+        );
+
+        return new FibonacciTaskResponse(id, p, timestampsMap, status, null);
     }
 }
