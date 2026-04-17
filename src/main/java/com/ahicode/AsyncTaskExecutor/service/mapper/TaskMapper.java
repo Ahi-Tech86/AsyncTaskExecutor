@@ -17,6 +17,7 @@ import org.mapstruct.Mapping;
 import org.mapstruct.ObjectFactory;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -35,11 +36,11 @@ public interface TaskMapper {
 
         Map<String, Object> paramsMap = (Map<String, Object>) params;
         Map<String, Object> resultMap = (Map<String, Object>) result;
-        Map<String, Object> timestampsMap = Map.of(
-                "create_at", createAt,
-                "start_time", startTime,
-                "completed_at", completedAt
-        );
+
+        Map<String, Object> timestampsMap = new HashMap<>();
+        timestampsMap.put("created_at", createAt);
+        timestampsMap.put("start_time", startTime);
+        timestampsMap.put("completed_at", completedAt);
 
         if (entity.getType() == TaskType.FACTORIAL) {
             FactorialParams factorialParams = ParamsConverter.toParams(paramsMap, FactorialParams.class);

@@ -5,6 +5,8 @@ import com.ahicode.AsyncTaskExecutor.model.entities.TaskEntity;
 import com.ahicode.AsyncTaskExecutor.model.enums.TaskStatus;
 import com.ahicode.AsyncTaskExecutor.repositories.TaskRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -69,5 +71,15 @@ public class TaskTransactionalService {
     public TaskEntity findTaskByUuidAndUserId(UUID taskUuid, Long userId) {
         return repository.findByTaskUuidAndUserId(taskUuid, userId)
                 .orElseThrow(() -> new AppException("Task not found", HttpStatus.NOT_FOUND));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<TaskEntity> findTasksByUserId(Long userId, Pageable pageable) {
+        return repository.findByUserId(userId, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<TaskEntity> findTasksByUserIdAndStatus(Long userId, TaskStatus status, Pageable pageable) {
+        return repository.findByUserIdAndStatus(userId, status, pageable);
     }
 }

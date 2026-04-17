@@ -1,5 +1,6 @@
 package com.ahicode.AsyncTaskExecutor.service.task;
 
+import com.ahicode.AsyncTaskExecutor.exception.AppException;
 import com.ahicode.AsyncTaskExecutor.exception.TaskExecutionException;
 import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.response.TaskResponse;
 import com.ahicode.AsyncTaskExecutor.model.dtos.tasks.request.TaskRequest;
@@ -10,6 +11,9 @@ import com.ahicode.AsyncTaskExecutor.service.handlers.TaskHandler;
 import com.ahicode.AsyncTaskExecutor.service.mapper.TaskMapper;
 import com.ahicode.AsyncTaskExecutor.service.validation.UserValidationService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -143,5 +147,26 @@ public class TaskServiceImpl implements TaskService {
         TaskEntity task = txService.findTaskByUuidAndUserId(taskUuid, userId);
 
         return taskMapper.toResponse(task);
+    }
+
+    @Override
+    public Page<TaskResponse<?>> getTasks(UUID userUuid, String status, Pageable pageable) {
+        Long userId = validationService.getUserIdByPublicId(userUuid);
+
+        Page<TaskEntity> tasksPage;
+        if (status == null) {
+            tasksPage = txService.findTasksByUserId(userId, pageable);
+        } else {
+            TaskStatus enumStatus;
+            try {
+                enumStatus = TaskStatus.valueOf(status.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                throw new AppException("Invalid status value", HttpStatus.BAD_REQUEST);
+            }
+
+            tasksPage = txService.findTasksByUserIdAndStatus(userId, enumStatus, pageable);
+        }
+
+        return tasksPage.map(taskMapper::toResponse);
     }
 }

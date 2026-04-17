@@ -29,6 +29,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.*;
 import org.springframework.http.HttpStatus;
 
 import java.time.LocalDateTime;
@@ -442,6 +443,193 @@ public class TaskServiceImplTest {
 
             verify(factorialTaskHandler).createResponse(eq(factorialTaskEntity.getTaskUuid()), any(), any(), any(), any(), any());
             verify(fibonacciTaskHandler).createResponse(eq(fibonacciTaskEntity.getTaskUuid()), any(), any(), any(), any(), any());
+        }
+    }
+
+    @Nested
+    class GetTaskByIdTest {
+
+        private final UUID taskUuid = UUID.randomUUID();
+
+        @Test
+        void getTaskById_ShouldReturnTaskResponse() {
+            Long userId = 777L;
+            when(validationService.getUserIdByPublicId(userUuid)).thenReturn(userId);
+
+            TaskEntity task = new TaskEntity();
+            task.setUserId(userId);
+            task.setTaskUuid(taskUuid);
+            when(txService.findTaskByUuidAndUserId(taskUuid, userId)).thenReturn(task);
+
+            TaskResponse<?> response = new FactorialTaskResponse(
+                    taskUuid,
+                    factorialParams,
+                    Map.of(),
+                    TaskStatus.FAILED,
+                    Map.of()
+            );
+            doReturn(response).when(taskMapper).toResponse(task);
+
+            TaskResponse<?> expectedResponse = service.getTaskById(userUuid, taskUuid);
+
+            assertThat(expectedResponse).isNotNull();
+            assertThat(expectedResponse.getId()).isEqualTo(taskUuid);
+            assertThat(expectedResponse.getParams()).isEqualTo(factorialParams);
+            assertThat(expectedResponse.getTimestamps()).isEqualTo(Map.of());
+            assertThat(expectedResponse.getStatus()).isEqualTo(response.getStatus());
+            assertThat(expectedResponse.getResult()).isEqualTo(Map.of());
+
+            verify(validationService).getUserIdByPublicId(any(UUID.class));
+            verify(txService).findTaskByUuidAndUserId(any(UUID.class), any(Long.class));
+            verify(taskMapper).toResponse(any(TaskEntity.class));
+        }
+
+        @Test
+        void getTaskById_ShouldThrowException_WhenUserDoesNotExistsByUuid() {
+            when(validationService.getUserIdByPublicId(userUuid))
+                    .thenThrow(new AppException("User not found", HttpStatus.NOT_FOUND));
+
+            AppException expectedException = assertThrows(
+                    AppException.class, () -> service.getTaskById(userUuid, taskUuid)
+            );
+
+            assertThat(expectedException.getMessage()).isEqualTo("User not found");
+            assertThat(expectedException.getHttpStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+
+            verify(validationService).getUserIdByPublicId(any(UUID.class));
+        }
+
+        @Test
+        void getTaskById_ShouldThrowException_WhenTaskDoesNotExistsByTaskUuid() {
+            Long userId = 777L;
+            when(validationService.getUserIdByPublicId(userUuid)).thenReturn(userId);
+
+            when(txService.findTaskByUuidAndUserId(taskUuid, userId))
+                    .thenThrow(new AppException("Task not found", HttpStatus.NOT_FOUND));
+
+            AppException expectedException = assertThrows(
+                    AppException.class, () -> service.getTaskById(userUuid, taskUuid)
+            );
+
+            assertThat(expectedException.getMessage()).isEqualTo("Task not found");
+            assertThat(expectedException.getHttpStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+
+            verify(validationService).getUserIdByPublicId(any(UUID.class));
+            verify(txService).findTaskByUuidAndUserId(any(UUID.class), any(Long.class));
+        }
+    }
+
+    @Nested
+    class GetTasksTest {
+
+        private final Pageable pageable = PageRequest.of(0, 10, Sort.by("id").ascending());
+
+        @Test
+        void getTasks_ShouldReturnPageTasks_WhenStatusIsNull() {
+            Long userId = 777L;
+            when(validationService.getUserIdByPublicId(userUuid)).thenReturn(userId);
+
+            TaskEntity task = new TaskEntity();
+            task.setTaskUuid(UUID.randomUUID());
+            task.setUserId(userId);
+            Page<TaskEntity> pageTasks = new PageImpl<>(List.of(task));
+
+            when(txService.findTasksByUserId(userId, pageable)).thenReturn(pageTasks);
+
+            TaskResponse<?> taskResponse = mock(TaskResponse.class);
+            doReturn(taskResponse).when(taskMapper).toResponse(task);
+
+            Page<TaskResponse<?>> expected = service.getTasks(userUuid, null, pageable);
+
+            assertThat(expected).isNotNull();
+            assertThat(expected.getContent()).hasSize(1);
+            assertThat(expected.getContent().get(0)).isSameAs(taskResponse);
+
+            verify(validationService).getUserIdByPublicId(any(UUID.class));
+            verify(txService).findTasksByUserId(any(Long.class), any(Pageable.class));
+            verify(txService, never()).findTasksByUserIdAndStatus(any(Long.class), any(TaskStatus.class), any(Pageable.class));
+            verify(taskMapper).toResponse(any(TaskEntity.class));
+        }
+
+        @Test
+        void getTasks_ShouldReturnPageTasksByStatus() {
+            Long userId = 777L;
+            when(validationService.getUserIdByPublicId(userUuid)).thenReturn(userId);
+
+            TaskEntity task = new TaskEntity();
+            task.setTaskUuid(UUID.randomUUID());
+            task.setUserId(userId);
+            task.setStatus(TaskStatus.PENDING);
+            Page<TaskEntity> pageTasks = new PageImpl<>(List.of(task));
+
+            when(txService.findTasksByUserIdAndStatus(userId, TaskStatus.PENDING, pageable)).thenReturn(pageTasks);
+
+            TaskResponse<?> taskResponse = mock(TaskResponse.class);
+            doReturn(taskResponse).when(taskMapper).toResponse(task);
+
+            Page<TaskResponse<?>> expected = service.getTasks(userUuid, "pending", pageable);
+
+            assertThat(expected).isNotNull();
+            assertThat(expected.getContent()).hasSize(1);
+            assertThat(expected.getContent().get(0)).isSameAs(taskResponse);
+
+            verify(validationService).getUserIdByPublicId(any(UUID.class));
+            verify(txService, never()).findTasksByUserId(any(Long.class), any(Pageable.class));
+            verify(txService).findTasksByUserIdAndStatus(any(Long.class), any(TaskStatus.class), any(Pageable.class));
+            verify(taskMapper).toResponse(any(TaskEntity.class));
+        }
+
+        @Test
+        void getTasks_ShouldReturnEmptyPageTasks_WhenTasksDoesNotExistsByUserId() {
+            Long userId = 777L;
+            when(validationService.getUserIdByPublicId(userUuid)).thenReturn(userId);
+
+            Page<TaskEntity> tasksPage = Page.empty();
+            when(txService.findTasksByUserId(userId, pageable)).thenReturn(tasksPage);
+
+            Page<TaskResponse<?>> expectedResponse = service.getTasks(userUuid, null, pageable);
+
+            assertThat(expectedResponse).isNotNull();
+            assertThat(expectedResponse.getContent()).hasSize(0);
+
+            verify(validationService).getUserIdByPublicId(any(UUID.class));
+            verify(txService).findTasksByUserId(any(Long.class), any(Pageable.class));
+            verifyNoInteractions(taskMapper);
+            verify(txService, never()).findTasksByUserIdAndStatus(any(Long.class), any(TaskStatus.class), any(Pageable.class));
+        }
+
+        @Test
+        void getTasks_ShouldThrowException_WhenUserDoesNotExistsByUuid() {
+            when(validationService.getUserIdByPublicId(userUuid))
+                    .thenThrow(new AppException("User not found", HttpStatus.NOT_FOUND));
+
+            AppException expectedException = assertThrows(
+                    AppException.class, () -> service.getTasks(userUuid, "pending", pageable)
+            );
+
+            assertThat(expectedException.getMessage()).isEqualTo("User not found");
+            assertThat(expectedException.getHttpStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+
+            verify(validationService).getUserIdByPublicId(any(UUID.class));
+            verifyNoInteractions(txService);
+            verifyNoInteractions(taskMapper);
+        }
+
+        @Test
+        void getTasks_ShouldThrowException_WhenStatusIsInvalid() {
+            Long userId = 777L;
+            when(validationService.getUserIdByPublicId(userUuid)).thenReturn(userId);
+
+            AppException expectedException = assertThrows(
+                    AppException.class, () -> service.getTasks(userUuid, "finished", pageable)
+            );
+
+            assertThat(expectedException.getMessage()).isEqualTo("Invalid status value");
+            assertThat(expectedException.getHttpStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+
+            verify(validationService).getUserIdByPublicId(any(UUID.class));
+            verifyNoInteractions(txService);
+            verifyNoInteractions(taskMapper);
         }
     }
 }
