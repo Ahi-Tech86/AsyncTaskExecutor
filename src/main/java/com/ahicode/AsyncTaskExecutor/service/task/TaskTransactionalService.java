@@ -58,6 +58,14 @@ public class TaskTransactionalService {
     }
 
     @Transactional
+    public TaskEntity updateToCancelled(UUID uuid) {
+        TaskEntity task = repository.findByTaskUuid(uuid)
+                .orElseThrow(() -> new IllegalArgumentException("Task not found: " + uuid));
+        task.setStatus(TaskStatus.CANCELLED);
+        return repository.save(task);
+    }
+
+    @Transactional
     public TaskEntity saveAsPending(TaskEntity task) {
         return repository.save(task);
     }

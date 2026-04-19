@@ -52,9 +52,11 @@ public class TaskController {
         return ResponseEntity.ok(taskService.getTasks(userId, status, pageable));
     }
 
-    @DeleteMapping("/{taskId}")
-    public ResponseEntity<TaskResponse<?>> cancelTaskById(@PathVariable Long taskId) {
-        return ResponseEntity.ok(null);
+    @PatchMapping("/{taskId}")
+    public ResponseEntity<TaskResponse<?>> cancelTaskById(
+            @AuthenticationPrincipal UUID userId, @PathVariable String taskId
+    ) {
+        return ResponseEntity.ok(taskService.cancelTask(userId, taskId));
     }
 
     @DeleteMapping()

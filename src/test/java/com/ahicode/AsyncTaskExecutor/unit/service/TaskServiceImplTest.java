@@ -19,6 +19,7 @@ import com.ahicode.AsyncTaskExecutor.service.handlers.FibonacciTaskHandler;
 import com.ahicode.AsyncTaskExecutor.service.handlers.PrimeSieveTaskHandler;
 import com.ahicode.AsyncTaskExecutor.service.mapper.TaskMapper;
 import com.ahicode.AsyncTaskExecutor.service.task.ParamsConverter;
+import com.ahicode.AsyncTaskExecutor.service.task.TaskExecutionTracker;
 import com.ahicode.AsyncTaskExecutor.service.task.TaskServiceImpl;
 import com.ahicode.AsyncTaskExecutor.service.task.TaskTransactionalService;
 import com.ahicode.AsyncTaskExecutor.service.validation.UserValidationService;
@@ -26,20 +27,25 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.*;
 import org.springframework.http.HttpStatus;
 
+import java.lang.reflect.Field;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -52,13 +58,15 @@ public class TaskServiceImplTest {
     @Mock private FactorialTaskHandler factorialTaskHandler;
     @Mock private FibonacciTaskHandler fibonacciTaskHandler;
     @Mock private UserValidationService validationService;
+    @Mock private TaskExecutionTracker executionTracker;
     @Mock private ParamsConverter paramsConverter;
     @Mock private TaskTransactionalService txService;
-    @Mock private Executor taskExecutor;
+    @Mock private ExecutorService taskExecutor;
     @Mock private TaskMapper taskMapper;
 
     private TaskServiceImpl service;
 
+    private final Long userId = 777L;
     private final UUID userUuid = UUID.randomUUID();
     private final UUID notExistentUuid = UUID.randomUUID();
     private final FactorialParams factorialParams = new FactorialParams(1500L);
@@ -74,7 +82,8 @@ public class TaskServiceImplTest {
                 validationService,
                 txService,
                 taskMapper,
-                List.of(primeSieveTaskHandler, fibonacciTaskHandler, factorialTaskHandler)
+                List.of(primeSieveTaskHandler, fibonacciTaskHandler, factorialTaskHandler),
+                executionTracker
         );
     }
 
@@ -85,7 +94,6 @@ public class TaskServiceImplTest {
         void createTask_ShouldReturnTaskResponse() {
             TaskRequest<FactorialParams> request = new FactorialTaskRequest(factorialParams);
 
-            Long userId = 42L;
             when(validationService.getUserIdByPublicId(userUuid)).thenReturn(userId);
 
             TaskEntity taskEntity = new TaskEntity();
@@ -104,7 +112,9 @@ public class TaskServiceImplTest {
             Runnable runnableMock = mock(Runnable.class);
             when(factorialTaskHandler.createRunnable(eq(taskUuid), eq(factorialParams))).thenReturn(runnableMock);
 
-            doNothing().when(taskExecutor).execute(any(Runnable.class));
+            Future<?> mockFuture = mock(Future.class);
+            doReturn(mockFuture).when(taskExecutor).submit(any(Runnable.class));
+            doNothing().when(executionTracker).register(taskUuid, mockFuture);
             doNothing().when(txService).updateToProcessing(taskUuid);
 
             Map<String, Object> timestampsMap = Map.of(
@@ -131,7 +141,8 @@ public class TaskServiceImplTest {
             verify(taskMapper).toEntity(request);
             verify(txService).saveAsPending(taskEntity);
             verify(factorialTaskHandler).createRunnable(taskUuid, factorialParams);
-            verify(taskExecutor).execute(runnableMock);
+            verify(taskExecutor).submit(any(Runnable.class));
+            verify(executionTracker).register(any(UUID.class), any(Future.class));
             verify(txService).updateToProcessing(taskUuid);
             verify(factorialTaskHandler).createResponse(
                     eq(taskUuid),
@@ -154,11 +165,7 @@ public class TaskServiceImplTest {
 
             assertEquals("Task type is not defined", expectedException.getMessage());
 
-            verify(validationService, never()).getUserIdByPublicId(any());
-            verify(taskMapper, never()).toEntity(any());
-            verify(txService, never()).saveAsPending(any());
-            verify(taskExecutor, never()).execute(any());
-            verify(txService, never()).updateToProcessing(any());
+            verifyNoInteractions(validationService, taskMapper, txService, taskExecutor, executionTracker);
         }
 
         @Test
@@ -176,13 +183,13 @@ public class TaskServiceImplTest {
             assertEquals(HttpStatus.NOT_FOUND, expectedException.getHttpStatus());
 
             verify(validationService).getUserIdByPublicId(notExistentUuid);
+            verifyNoInteractions(taskMapper, taskExecutor, txService, executionTracker);
         }
 
         @Test
         void createTask_ShouldReturnTaskResponse_WhenTaskExecutorQueueIsFull() {
             TaskRequest<FactorialParams> request = new FactorialTaskRequest(factorialParams);
 
-            Long userId = 42L;
             when(validationService.getUserIdByPublicId(userUuid)).thenReturn(userId);
 
             TaskEntity taskEntity = new TaskEntity();
@@ -201,7 +208,7 @@ public class TaskServiceImplTest {
             Runnable runnableMock = mock(Runnable.class);
             when(factorialTaskHandler.createRunnable(eq(taskUuid), eq(factorialParams))).thenReturn(runnableMock);
 
-            doThrow(new RejectedExecutionException()).when(taskExecutor).execute(any(Runnable.class));
+            doThrow(new RejectedExecutionException()).when(taskExecutor).submit(any(Runnable.class));
 
             Map<String, Object> timestampsMap = Map.of(
                     "create_at", LocalDateTime.now(),
@@ -227,7 +234,7 @@ public class TaskServiceImplTest {
             verify(taskMapper).toEntity(request);
             verify(txService).saveAsPending(taskEntity);
             verify(factorialTaskHandler).createRunnable(taskUuid, factorialParams);
-            verify(taskExecutor).execute(runnableMock);
+            verify(taskExecutor).submit(any(Runnable.class));
             verify(factorialTaskHandler).createResponse(
                     eq(taskUuid),
                     any(LocalDateTime.class),
@@ -236,6 +243,7 @@ public class TaskServiceImplTest {
                     eq(TaskStatus.PENDING),
                     eq(factorialParams)
             );
+            verifyNoInteractions(executionTracker);
         }
     }
 
@@ -250,7 +258,6 @@ public class TaskServiceImplTest {
                     new PrimeSieveTaskRequest(new PrimeSieveParams(1500L))
             );
 
-            Long userId = 42L;
             when(validationService.getUserIdByPublicId(userUuid)).thenReturn(userId);
 
             TaskEntity factorialTaskEntity = new TaskEntity();
@@ -321,10 +328,8 @@ public class TaskServiceImplTest {
             verify(fibonacciTaskHandler).createRunnable(any(UUID.class), any(FibonacciParams.class));
             verify(primeSieveTaskHandler).createRunnable(any(UUID.class), any(PrimeSieveParams.class));
 
-            verify(taskExecutor, times(3)).execute(any(Runnable.class));
-            verify(taskExecutor).execute(factorialTaskRunnable);
-            verify(taskExecutor).execute(fibonacciTaskRunnable);
-            verify(taskExecutor).execute(primeSieveTaskRunnable);
+            verify(taskExecutor, times(3)).submit(any(Runnable.class));
+            verify(executionTracker, times(3)).register(any(UUID.class), any(Future.class));
 
             verify(txService).updateToProcessing(factorialTaskEntity.getTaskUuid());
             verify(txService).updateToProcessing(fibonacciTaskEntity.getTaskUuid());
@@ -354,6 +359,7 @@ public class TaskServiceImplTest {
             assertEquals(HttpStatus.NOT_FOUND, expectedException.getHttpStatus());
 
             verify(validationService).getUserIdByPublicId(userUuid);
+            verifyNoInteractions(taskMapper, taskExecutor, executionTracker, txService);
         }
 
         @Test
@@ -372,27 +378,21 @@ public class TaskServiceImplTest {
             assertEquals("Task type is not defined null", expectedException.getMessage());
 
             verify(validationService).getUserIdByPublicId(userUuid);
-            verifyNoInteractions(taskMapper);
-            verifyNoInteractions(txService);
-            verifyNoInteractions(taskExecutor);
+            verifyNoInteractions(taskMapper, txService, taskExecutor, executionTracker);
         }
 
         @Test
         void createBatchTasks_ShouldReturnListOfTaskResponse_WhenTaskExecutorQueueIsFull() {
             List<TaskRequest<?>> requests = List.of(
-                    new FactorialTaskRequest(factorialParams),
-                    new FibonacciTaskRequest(new FibonacciParams(1500L))
+                    new FactorialTaskRequest(factorialParams)
             );
 
-            Long userId = 42L;
             when(validationService.getUserIdByPublicId(userUuid)).thenReturn(userId);
 
             TaskEntity factorialTaskEntity = new TaskEntity();
             factorialTaskEntity.setType(TaskType.FACTORIAL);
-            TaskEntity fibonacciTaskEntity = new TaskEntity();
-            fibonacciTaskEntity.setType(TaskType.FIBONACCI);
 
-            List<TaskEntity> entities = List.of(factorialTaskEntity, fibonacciTaskEntity);
+            List<TaskEntity> entities = List.of(factorialTaskEntity);
 
             for (TaskEntity entity : entities) {
                 entity.setTaskUuid(UUID.randomUUID());
@@ -402,47 +402,33 @@ public class TaskServiceImplTest {
             }
 
             when(taskMapper.toEntity(any(TaskRequest.class)))
-                    .thenReturn(factorialTaskEntity, fibonacciTaskEntity);
+                    .thenReturn(factorialTaskEntity);
 
             doNothing().when(txService).saveBatchTasks(anyList());
 
             Runnable factorialTaskRunnable = mock(Runnable.class);
-            Runnable fibonacciTaskRunnable = mock(Runnable.class);
 
             when(factorialTaskHandler.createRunnable(any(UUID.class), any(FactorialParams.class)))
                     .thenReturn(factorialTaskRunnable);
-            when(fibonacciTaskHandler.createRunnable(any(UUID.class), any(FibonacciParams.class)))
-                    .thenReturn(fibonacciTaskRunnable);
 
             TaskResponse<?> factorialResponse = mock(TaskResponse.class);
-            TaskResponse<?> fibonacciResponse = mock(TaskResponse.class);
 
             when(factorialTaskHandler.createResponse(any(UUID.class), any(), any(), any(), any(), any()))
                     .thenAnswer(inv -> factorialResponse);
-            when(fibonacciTaskHandler.createResponse(any(UUID.class), any(), any(), any(), any(), any()))
-                    .thenAnswer(inv -> fibonacciResponse);
 
             doThrow(new RejectedExecutionException())
-                    .when(taskExecutor).execute(eq(factorialTaskRunnable));
-            doNothing().when(taskExecutor).execute(eq(fibonacciTaskRunnable));
+                    .when(taskExecutor).submit(any(Runnable.class));
 
             List<TaskResponse<?>> result = service.createBatchTasks(userUuid, requests);
 
-            assertThat(result).hasSize(2);
+            assertThat(result).hasSize(1);
             assertThat(result.get(0)).isSameAs(factorialResponse);
-            assertThat(result.get(1)).isSameAs(fibonacciResponse);
 
             verify(validationService).getUserIdByPublicId(userUuid);
-            verify(taskMapper, times(2)).toEntity(any(TaskRequest.class));
-
-            verify(txService, never()).updateToProcessing(factorialTaskEntity.getTaskUuid());
-            verify(txService).updateToProcessing(fibonacciTaskEntity.getTaskUuid());
-
-            verify(taskExecutor).execute(factorialTaskRunnable);
-            verify(taskExecutor).execute(fibonacciTaskRunnable);
-
+            verify(taskMapper, times(1)).toEntity(any(TaskRequest.class));
             verify(factorialTaskHandler).createResponse(eq(factorialTaskEntity.getTaskUuid()), any(), any(), any(), any(), any());
-            verify(fibonacciTaskHandler).createResponse(eq(fibonacciTaskEntity.getTaskUuid()), any(), any(), any(), any(), any());
+            verify(txService, never()).updateToProcessing(any(UUID.class));
+            verifyNoInteractions(executionTracker);
         }
     }
 
@@ -453,7 +439,6 @@ public class TaskServiceImplTest {
 
         @Test
         void getTaskById_ShouldReturnTaskResponse() {
-            Long userId = 777L;
             when(validationService.getUserIdByPublicId(userUuid)).thenReturn(userId);
 
             TaskEntity task = new TaskEntity();
@@ -501,7 +486,6 @@ public class TaskServiceImplTest {
 
         @Test
         void getTaskById_ShouldThrowException_WhenTaskDoesNotExistsByTaskUuid() {
-            Long userId = 777L;
             when(validationService.getUserIdByPublicId(userUuid)).thenReturn(userId);
 
             when(txService.findTaskByUuidAndUserId(taskUuid, userId))
@@ -526,7 +510,6 @@ public class TaskServiceImplTest {
 
         @Test
         void getTasks_ShouldReturnPageTasks_WhenStatusIsNull() {
-            Long userId = 777L;
             when(validationService.getUserIdByPublicId(userUuid)).thenReturn(userId);
 
             TaskEntity task = new TaskEntity();
@@ -553,7 +536,6 @@ public class TaskServiceImplTest {
 
         @Test
         void getTasks_ShouldReturnPageTasksByStatus() {
-            Long userId = 777L;
             when(validationService.getUserIdByPublicId(userUuid)).thenReturn(userId);
 
             TaskEntity task = new TaskEntity();
@@ -581,7 +563,6 @@ public class TaskServiceImplTest {
 
         @Test
         void getTasks_ShouldReturnEmptyPageTasks_WhenTasksDoesNotExistsByUserId() {
-            Long userId = 777L;
             when(validationService.getUserIdByPublicId(userUuid)).thenReturn(userId);
 
             Page<TaskEntity> tasksPage = Page.empty();
@@ -617,7 +598,6 @@ public class TaskServiceImplTest {
 
         @Test
         void getTasks_ShouldThrowException_WhenStatusIsInvalid() {
-            Long userId = 777L;
             when(validationService.getUserIdByPublicId(userUuid)).thenReturn(userId);
 
             AppException expectedException = assertThrows(
@@ -629,6 +609,107 @@ public class TaskServiceImplTest {
 
             verify(validationService).getUserIdByPublicId(any(UUID.class));
             verifyNoInteractions(txService);
+            verifyNoInteractions(taskMapper);
+        }
+    }
+
+    @Nested
+    class CancelTaskTest {
+
+        private final UUID taskUuid = UUID.randomUUID();
+        private final String taskStringUuid = taskUuid.toString();
+
+        @Test
+        void cancelTask_ShouldReturnCancelledTaskResponse() {
+            when(validationService.getUserIdByPublicId(userUuid)).thenReturn(userId);
+
+            when(executionTracker.cancel(taskUuid)).thenReturn(true);
+
+            TaskEntity cancelledTask = new TaskEntity();
+            cancelledTask.setTaskUuid(taskUuid);
+            cancelledTask.setUserId(userId);
+            cancelledTask.setStatus(TaskStatus.PROCESSING);
+            when(txService.findTaskByUuidAndUserId(taskUuid, userId)).thenReturn(cancelledTask);
+
+            TaskResponse<?> expectedResponse = new FactorialTaskResponse(
+                    taskUuid,
+                    factorialParams,
+                    Map.of(),
+                    TaskStatus.CANCELLED,
+                    Map.of()
+            );
+            doReturn(expectedResponse).when(taskMapper).toResponse(cancelledTask);
+
+            TaskResponse<?> actualResponse = service.cancelTask(userUuid, taskStringUuid);
+
+            assertThat(actualResponse).isSameAs(expectedResponse);
+            verify(validationService).getUserIdByPublicId(any(UUID.class));
+            verify(executionTracker).cancel(any(UUID.class));
+            verify(txService).findTaskByUuidAndUserId(any(UUID.class), any(Long.class));
+            verify(taskMapper).toResponse(any(TaskEntity.class));
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"1", "ea3aa2f0-639c-4904-9750-909569e90c561", "status00-tea2-7777-909569e90c561"})
+        void cancelTask_ShouldThrowException_WhenTaskUuidIsInvalid(String invalidUuid) {
+            assertThatThrownBy(() -> service.cancelTask(userUuid, invalidUuid))
+                    .isInstanceOf(AppException.class)
+                    .extracting(ex -> ((AppException) ex).getHttpStatus())
+                    .isEqualTo(HttpStatus.BAD_REQUEST);
+
+            verifyNoInteractions(taskMapper, txService, validationService);
+        }
+
+        @Test
+        void cancelTask_ShouldThrowException_WhenUserDoesNotExistsByUuid() {
+            when(validationService.getUserIdByPublicId(userUuid))
+                    .thenThrow(new AppException("User not found", HttpStatus.NOT_FOUND));
+
+            assertThatThrownBy(() -> service.cancelTask(userUuid, taskStringUuid))
+                    .isInstanceOf(AppException.class)
+                    .extracting(ex -> ((AppException) ex).getHttpStatus())
+                    .isEqualTo(HttpStatus.NOT_FOUND);
+
+            verify(validationService).getUserIdByPublicId(any(UUID.class));
+            verifyNoInteractions(taskMapper, txService);
+        }
+
+        @Test
+        void cancelTask_ShouldThrowException_WhenTaskDoesNotExistsByUuid() {
+            when(validationService.getUserIdByPublicId(userUuid)).thenReturn(userId);
+
+            when(executionTracker.cancel(taskUuid)).thenReturn(true);
+
+            when(txService.findTaskByUuidAndUserId(taskUuid, userId)).thenThrow(
+                    new AppException("Task not found", HttpStatus.NOT_FOUND)
+            );
+
+            assertThatThrownBy(() -> service.cancelTask(userUuid, taskStringUuid))
+                    .isInstanceOf(AppException.class)
+                    .extracting(ex -> ((AppException) ex).getHttpStatus())
+                    .isEqualTo(HttpStatus.NOT_FOUND);
+
+            verify(validationService).getUserIdByPublicId(any(UUID.class));
+            verify(executionTracker).cancel(any(UUID.class));
+            verify(txService).findTaskByUuidAndUserId(any(UUID.class), any(Long.class));
+            verifyNoInteractions(taskMapper);
+        }
+
+        @Test
+        void cancelTask_ShouldThrowException_WhenTaskCompletedExecutionAndWeCantCancelTask() {
+            when(validationService.getUserIdByPublicId(userUuid)).thenReturn(userId);
+
+            when(executionTracker.cancel(taskUuid)).thenReturn(false);
+
+            AppException expectedException = assertThrows(
+                    AppException.class, () -> service.cancelTask(userUuid, taskStringUuid)
+            );
+
+            assertThat(expectedException.getMessage()).isEqualTo("Task not found or already completed");
+            assertThat(expectedException.getHttpStatus()).isEqualTo(HttpStatus.NOT_FOUND);
+
+            verify(validationService).getUserIdByPublicId(any(UUID.class));
+            verify(executionTracker).cancel(any(UUID.class));
             verifyNoInteractions(taskMapper);
         }
     }

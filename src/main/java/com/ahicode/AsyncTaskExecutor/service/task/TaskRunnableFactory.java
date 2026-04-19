@@ -15,7 +15,8 @@ import java.util.function.Function;
 @RequiredArgsConstructor
 public class TaskRunnableFactory {
 
-    private final TaskTransactionalService service;
+    private final TaskTransactionalService txService;
+    private final TaskExecutionTracker executionTracker;
 
     public Runnable createFactorialTaskRunnable(UUID taskUuid, long n) {
         if (n < 0) {
@@ -59,15 +60,20 @@ public class TaskRunnableFactory {
             long duration = (System.nanoTime() - startTime) / 1_000_000_000;
             log.info("Execution time: {} s", duration);
             String message = resultFormatter.apply(result);
-            service.completeTask(taskUuid, message);
+            txService.completeTask(taskUuid, message);
             log.info("{} completed", taskDescription);
         } catch (InterruptedException e) {
-            log.warn("{} interrupted", taskDescription);
-            service.updateToInterrupted(taskUuid);
+            if (executionTracker.isCancelled(taskUuid)) {
+                log.warn("{} cancelled by user");
+                txService.updateToCancelled(taskUuid);
+            } else {
+                log.warn("{} interrupted", taskDescription);
+                txService.updateToInterrupted(taskUuid);
+            }
             Thread.currentThread().interrupt();
         } catch (Exception e) {
             log.error("{} failed", taskDescription, e);
-            service.updateToFailed(taskUuid);
+            txService.updateToFailed(taskUuid);
         }
     }
 

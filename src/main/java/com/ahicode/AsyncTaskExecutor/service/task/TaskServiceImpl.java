@@ -18,8 +18,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.concurrent.Executor;
-import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -27,17 +26,20 @@ import java.util.stream.Collectors;
 @Service
 public class TaskServiceImpl implements TaskService {
 
+    private final TaskExecutionTracker executionTracker;
     private final Map<TaskType, TaskHandler> handlerMap;
     private final TaskTransactionalService txService;
     private final UserValidationService validationService;
-    private final Executor taskExecutor;
+    private final ExecutorService taskExecutor;
     private final TaskMapper taskMapper;
 
     public TaskServiceImpl(
-            Executor executor, UserValidationService validationService,
-            TaskTransactionalService txService, TaskMapper taskMapper, List<TaskHandler> handlers
+            ExecutorService executor, UserValidationService validationService,
+            TaskTransactionalService txService, TaskMapper taskMapper, List<TaskHandler> handlers,
+            TaskExecutionTracker executionTracker
     ) {
         this.validationService = validationService;
+        this.executionTracker = executionTracker;
         this.taskExecutor = executor;
         this.taskMapper = taskMapper;
         this.txService = txService;
@@ -64,10 +66,19 @@ public class TaskServiceImpl implements TaskService {
 
         TaskEntity savedTask = txService.saveAsPending(task);
 
-        Runnable taskRunnable = handler.createRunnable(task.getTaskUuid(), params);
+        Runnable originalRunnable = handler.createRunnable(task.getTaskUuid(), params);
+
+        Runnable wrapperRunnable = () -> {
+            try {
+                originalRunnable.run();
+            } finally {
+                executionTracker.unregister(task.getTaskUuid());
+            }
+        };
 
         try {
-            taskExecutor.execute(taskRunnable);
+            Future<?> future = taskExecutor.submit(wrapperRunnable);
+            executionTracker.register(task.getTaskUuid(), future);
             txService.updateToProcessing(task.getTaskUuid());
         } catch (RejectedExecutionException e) {
             log.warn("Task {} rejected, queue is full. Will retry later", task.getTaskUuid());
@@ -114,11 +125,20 @@ public class TaskServiceImpl implements TaskService {
         List<TaskResponse<?>> responses = new ArrayList<>(entities.size());
 
         for (TaskEntity savedTask : entities) {
-            Runnable taskRunnable = handlerMap.get(savedTask.getType())
+            Runnable originalRunnable = handlerMap.get(savedTask.getType())
                     .createRunnable(savedTask.getTaskUuid(), paramsMap.get(savedTask.getTaskUuid()));
 
+            Runnable wrapperRunnable = () -> {
+                try {
+                    originalRunnable.run();
+                } finally {
+                    executionTracker.unregister(savedTask.getTaskUuid());
+                }
+            };
+
             try {
-                taskExecutor.execute(taskRunnable);
+                Future<?> future = taskExecutor.submit(wrapperRunnable);
+                executionTracker.register(savedTask.getTaskUuid(), future);
                 txService.updateToProcessing(savedTask.getTaskUuid());
             } catch (RejectedExecutionException e) {
                 log.warn("Task {} rejected, queue is full.", savedTask.getTaskUuid());
@@ -168,5 +188,31 @@ public class TaskServiceImpl implements TaskService {
         }
 
         return tasksPage.map(taskMapper::toResponse);
+    }
+
+    @Override
+    public TaskResponse<?> cancelTask(UUID userUuid, String taskStringUuid) {
+        UUID taskUuid;
+        try {
+            taskUuid = UUID.fromString(taskStringUuid);
+        } catch (IllegalArgumentException e) {
+            log.warn("Invalid UUID format: {}", taskStringUuid);
+            throw new AppException("Invalid task UUID format", HttpStatus.BAD_REQUEST);
+        }
+
+        Long userId = validationService.getUserIdByPublicId(userUuid);
+
+        boolean isCanceled = executionTracker.cancel(taskUuid);
+        if (isCanceled) {
+            log.info("Task {} was successfully canceled", taskUuid);
+        } else {
+            log.info("Task {} could not be cancelled (maybe already done)", taskUuid);
+            throw new AppException("Task not found or already completed", HttpStatus.NOT_FOUND);
+        }
+
+        TaskEntity taskEntity = txService.findTaskByUuidAndUserId(taskUuid, userId);
+        taskEntity.setStatus(TaskStatus.CANCELLED);
+
+        return taskMapper.toResponse(taskEntity);
     }
 }

@@ -14,4 +14,5 @@ public interface TaskService {
     List<TaskResponse<?>> createBatchTasks(UUID userId, List<TaskRequest<?>> requests);
     TaskResponse<?> getTaskById(UUID userId, UUID taskUuid);
     Page<TaskResponse<?>> getTasks(UUID userUuid, String status, Pageable pageable);
+    TaskResponse<?> cancelTask(UUID userUuid, String taskUuid);
 }
